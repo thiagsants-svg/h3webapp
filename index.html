@@ -37,7 +37,7 @@ pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding
 <body>
 <main>
 <h1>Bincoo H3</h1>
-<p class="soft">Versão 0.5. Fique ao lado da máquina durante o preparo.</p>
+<p class="soft">Versão 0.6. Fique ao lado da máquina durante o preparo.</p>
 
 <section aria-labelledby="h-con">
 <h2 id="h-con">Conexão</h2>
@@ -163,7 +163,7 @@ async function send(cmd,data,ms=3000){
   const f=frame(cmd,data);
   const answer=new Promise(r=>{const t=setTimeout(()=>{waiting=null;r(null)},ms);waiting={cmd,done:v=>{clearTimeout(t);waiting=null;r(v)}}});
   log("ENVIEI",hex(f));
-  const how=writer.properties.write?"writeValueWithResponse":"writeValueWithoutResponse";
+  const how=(writer.properties||{}).write===false?"writeValueWithoutResponse":"writeValueWithResponse";
   try{await writer[writer[how]?how:"writeValue"](f)}
   catch(e){waiting&&waiting.done(null);throw e}
   const r=await answer;
@@ -178,29 +178,60 @@ async function connect(all){
   }catch(e){setState(e.name==="NotFoundError"?"Nenhuma máquina escolhida.":"Erro ao procurar: "+e.message,e.name==="NotFoundError"?"":"bad");log("ERRO",e.name+": "+e.message);return}
   $("connect").disabled=$("connectAll").disabled=true;
   setState("Conectando a "+(device.name||"aparelho sem nome")+"…");
-  device.ongattserverdisconnected=()=>{log("INFO","desconectada");clean();setState("Desconectada")};
-  try{
-    const g=await device.gatt.connect();
-    log("INFO","conectada: "+device.name);
-    // Alguns navegadores de iPhone podem não listar tudo de uma vez: nesse caso, busca um por um.
-    let found=[];
-    try{found=await g.getPrimaryServices()}catch(e){log("INFO","lista de serviços indisponível: "+e.message)}
-    if(!found.length)for(const u of SERVICES)try{found.push(await g.getPrimaryService(u))}catch{}
-    for(const s of found){
-      for(const c of await s.getCharacteristics()){
-        const p=["read","write","writeWithoutResponse","notify","indicate"].filter(k=>c.properties[k]);
-        log("GATT",`${s.uuid.slice(4,8)} / ${c.uuid.slice(4,8)} [${p}]`);
-        if(!writer&&WRITE.includes(c.uuid)&&(c.properties.write||c.properties.writeWithoutResponse))writer=c;
-        if(!notifier&&NOTIFY.includes(c.uuid)&&(c.properties.notify||c.properties.indicate))notifier=c;
-      }
+  let ready=false,problem="",drops=0;
+  if(seen!==device){
+    seen=device;
+    device.addEventListener("gattserverdisconnected",()=>{log("INFO","desconectada");onDrop()});
+  }
+  onDrop=()=>{if(ready){clean();setState("Desconectada. Toque em Conectar para voltar.")}else drops++};
+  for(let n=1;n<=3&&!ready;n++){
+    const before=drops;
+    try{
+      log("INFO",`tentativa ${n}`);
+      await open(await device.gatt.connect());
+      await new Promise(r=>setTimeout(r,300));
+      if(drops!==before)throw Error("a máquina encerrou a conexão");
+      ready=true;
+    }catch(e){
+      problem=e.message||String(e);log("ERRO",`${step}: ${e.name||""} ${problem}`);
+      try{device.gatt.disconnect()}catch{}
+      clean();$("connect").disabled=$("connectAll").disabled=true;
+      if(n<3){setState(`Tentando de novo (${n+1} de 3)…`);await new Promise(r=>setTimeout(r,1000))}
     }
-    if(!writer||!notifier)throw Error("não achei os canais de comunicação esperados neste aparelho");
-    notifier.addEventListener("characteristicvaluechanged",e=>{const v=e.target.value;feed(new Uint8Array(v.buffer,v.byteOffset,v.byteLength),handle)});
-    await notifier.startNotifications();
-    setState("Conectada: "+device.name,"ok");
-    $("disconnect").disabled=false;
-    await send(CMD.VERSION,[0]);
-  }catch(e){log("ERRO",e.name+": "+e.message);const linked=device.gatt.connected;if(linked)device.gatt.disconnect();clean();setState("Não foi possível conectar: "+e.message,"bad")}
+  }
+  if(!ready){clean();setState(`Não foi possível conectar. Parou em: ${step}. ${problem}`,"bad");return}
+  setState("Conectada: "+(device.name||"H3"),"ok");
+  $("disconnect").disabled=false;updateTest();
+  // Falhar aqui não derruba a conexão.
+  try{await send(CMD.VERSION,[0])}catch(e){log("ERRO","versão: "+e.message)}
+}
+let bound=null,seen=null,onDrop=()=>{},step="";
+// O iPhone pode informar "FFF0" no lugar do endereço completo.
+const uuid=x=>{x=String(x).toLowerCase();return x.length===4?u16(x):x};
+const onValue=e=>{const v=e.target.value;feed(new Uint8Array(v.buffer,v.byteOffset,v.byteLength),handle)};
+async function open(g){
+  log("INFO","conectada: "+device.name);
+  step="busca dos serviços";
+  let found=[];
+  try{found=[await g.getPrimaryService(SERVICES[0])]}catch(e){log("INFO","fff0 direto: "+e.message)}
+  if(!found.length)try{found=await g.getPrimaryServices()}catch(e){log("INFO","lista de serviços: "+e.message)}
+  if(!found.length)for(const u of SERVICES.slice(1))try{found.push(await g.getPrimaryService(u))}catch{}
+  step="busca dos canais";
+  for(const s of found){
+    let list=[];
+    try{list=await s.getCharacteristics()}catch(e){log("INFO","lista de canais: "+e.message)}
+    if(!list.length)for(const u of[...WRITE,...NOTIFY])try{list.push(await s.getCharacteristic(u))}catch{}
+    for(const c of list){
+      const p=c.properties||{},id=uuid(c.uuid);
+      log("GATT",`${s.uuid} / ${c.uuid} [${["read","write","writeWithoutResponse","notify","indicate"].filter(k=>p[k])}]`);
+      if(!writer&&WRITE.includes(id))writer=c;
+      if(!notifier&&NOTIFY.includes(id))notifier=c;
+    }
+  }
+  if(!writer||!notifier)throw Error("não achei os canais de comunicação esperados neste aparelho");
+  step="ativação das mensagens";
+  if(bound!==notifier){bound=notifier;notifier.addEventListener("characteristicvaluechanged",onValue)}
+  await notifier.startNotifications();
 }
 $("connect").onclick=()=>connect(false);
 $("connectAll").onclick=()=>connect(true);
@@ -208,7 +239,7 @@ $("disconnect").onclick=()=>device&&device.gatt.disconnect();
 const num=id=>$(id).valueAsNumber,val=(id,v)=>{$(id).value=v};
 // Escolhe o modo na máquina, que responde com os ajustes salvos nela. Não inicia nada.
 async function load(m){
-  if(!writer||!idle||starting||![1,2,3].includes(m))return;
+  if(!writer||!idle||starting||loading||![1,2,3].includes(m))return;
   loading=m;updateTest();
   let ok=false;
   try{ok=await send(CMD.SELECT,[m])===true}catch(e){log("ERRO",e.message)}
@@ -281,7 +312,7 @@ $("save").onclick=async()=>{
 show("status",[["Bateria","–"],["Temperatura","–"],["Modo","–"]]);
 show("extract",[["Pressão real","–"],["Temperatura","–"],["Tempo","–"]]);
 updateTest();
-log("INFO","versão 0.5");
+log("INFO","versão 0.6: "+navigator.userAgent);
 </script>
 </body>
 </html>
