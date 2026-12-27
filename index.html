@@ -45,6 +45,7 @@ nav button:focus-visible{outline-offset:-4px}
 #grid input{text-align:center;padding:4px;min-width:0}
 .line{display:flex;align-items:center;gap:8px}.line input[type=number]{width:72px;text-align:center}.off{opacity:.5}
 input[type=number]{appearance:textfield;-moz-appearance:textfield}input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#cleanInfo{margin:4px 0 0;font-size:.92rem}
 #total{margin:0;font-size:.88rem}
 #edit{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:8px}#edit p{margin:0;font-size:.88rem}#edit .row{gap:8px}#edit .row{flex-wrap:nowrap}#edit button{padding:8px 6px;flex:1;white-space:nowrap}
 .name{grid-template-columns:auto 1fr;align-items:center;gap:10px}
@@ -78,7 +79,7 @@ pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding
 </head>
 <body>
 <header>
-<div><h1>Bincoo H3 <small>v0.8</small></h1><p id="state" role="status">Desconectada</p></div>
+<div><h1>Bincoo H3 <small>v0.9</small></h1><p id="state" role="status">Desconectada</p></div>
 <span id="batt" hidden></span>
 <button class="main" id="connect">Conectar</button>
 </header>
@@ -87,8 +88,13 @@ pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding
 <main class="panel" id="cafe">
 <div id="form">
 <div class="two" id="modeRow">
-<label>Modo<select id="mode"><option value="1">Pressão constante</option><option value="2">Pressão manual</option><option value="3">Personalizado</option></select></label>
-<label>Receita deste modo<select id="recipe"></select></label>
+<label>Modo<select id="mode"><option value="1">Pressão constante</option><option value="2">Pressão manual</option><option value="3">Personalizado</option><option value="5">Limpeza</option></select></label>
+<label id="recipeBox">Receita deste modo<select id="recipe"></select></label>
+</div>
+<div id="clean" hidden>
+<label class="check"><input type="radio" name="clean" id="wet" checked> Com água: descalcificar</label>
+<label class="check"><input type="radio" name="clean" id="dry"> Sem água: empurrar a borra</label>
+<p id="cleanInfo" class="soft"></p>
 </div>
 <div id="grid" class="one">
 <span data-m="3" style="grid-area:h1">Etapa 1</span><span style="grid-area:h0">Pré-infusão</span><span data-m="3" style="grid-area:h2">Etapa 2</span><span data-m="3" style="grid-area:h3">Etapa 3</span>
@@ -100,14 +106,14 @@ pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding
 <input data-m="3" id="p2" type="number" inputmode="numeric" aria-label="Etapa 2: pressão em bar" min="3" max="12" value="9" style="grid-area:p2"><input data-m="3" id="t2" type="number" inputmode="numeric" aria-label="Etapa 2: tempo em segundos" min="1" max="60" value="20" style="grid-area:t2">
 <input data-m="3" id="p3" type="number" inputmode="numeric" aria-label="Etapa 3: pressão em bar" min="3" max="12" value="6" style="grid-area:p3"><input data-m="3" id="t3" type="number" inputmode="numeric" aria-label="Etapa 3: tempo em segundos" min="1" max="60" value="15" style="grid-area:t3">
 </div>
-<div class="line" style="justify-content:space-between"><p id="total"></p><button id="editBtn" aria-expanded="false" aria-controls="edit" style="white-space:nowrap">Editar receita</button></div>
+<div class="line" id="totalRow" style="justify-content:space-between"><p id="total"></p><button id="editBtn" aria-expanded="false" aria-controls="edit" style="white-space:nowrap">Editar receita</button></div>
 <div id="edit" hidden>
 <p id="recipeInfo" class="soft" role="status"></p>
 <label class="name">Nome<input id="rname" type="text" maxlength="40" autocomplete="off"></label>
 <div class="row"><button id="rsave">Salvar</button><button id="rnew">Criar nova</button><button class="bad" id="rdel">Apagar</button></div>
 </div>
-<div class="line"><label class="check"><input type="checkbox" id="heat"> Aquecer a água até</label><span class="line" id="tempBox"><input id="temp" type="number" inputmode="numeric" aria-label="Temperatura em graus" min="60" max="96" value="92"> °C</span></div>
-<label class="check" id="readyBox"><input type="checkbox" id="ready"> Tem água na máquina e copo embaixo</label>
+<div class="line" id="heatRow"><label class="check"><input type="checkbox" id="heat"> Aquecer a água até</label><span class="line" id="tempBox"><input id="temp" type="number" inputmode="numeric" aria-label="Temperatura em graus" min="60" max="96" value="92"> °C</span></div>
+<label class="check" id="readyBox"><input type="checkbox" id="ready"> <span id="readyText">Tem água na máquina e copo embaixo</span></label>
 </div>
 <div id="right">
 <p id="shotTitle" class="soft" role="status"></p>
@@ -166,12 +172,12 @@ const u16=x=>`0000${x}-0000-1000-8000-00805f9b34fb`;
 const SERVICES=["fff0","ffe0","ae00","ae30","ae10"].map(u16);
 const WRITE=["fff2","ffe1","ae10"].map(u16), NOTIFY=["fff1","ffe2","ae02"].map(u16);
 const CMD={SELECT:0x00,SET:0x02,SET_STAGES:0x03,RUN:0x07,BACK:0x08,VERSION:0xB0,POWER_OFF:0x0A};
-const MODES={1:"Pressão constante",2:"Pressão manual",3:"Personalizado",4:"Receita pronta"};
+const MODES={1:"Pressão constante",2:"Pressão manual",3:"Personalizado",4:"Receita pronta",5:"Limpeza"};
 const $=id=>document.getElementById(id);
 const hex=a=>Array.from(a,b=>b.toString(16).padStart(2,"0")).join(" ");
 let device=null,writer=null,notifier=null,buf=[],lines=[],waiting=null,spoke=false;
 const params={},plan={};
-let alarm=false,idle=false,starting=false,unread=false,water=10,phase=0,active=false,loading=0,synced=false;
+let alarm=false,idle=false,starting=false,unread=false,water=10,cleaning=false,cleanAt=0,phase=0,active=false,loading=0,synced=false;
 
 function xor(cmd,data){let x=cmd^data.length;for(const b of data)x^=b;return x&255}
 function frame(cmd,data){return new Uint8Array([0x5A,cmd,data.length,...data,xor(cmd,data),0xAA])}
@@ -205,10 +211,10 @@ function handle(cmd,d){
   if(d.length===1&&(d[0]===0xDD||d[0]===0xFF)){if(waiting&&waiting.cmd===cmd)waiting.done(d[0]===0xDD);return}
   if(cmd===1&&d.length>=14)battery(d[8]);else if(cmd===6&&d.length>=13)battery(d[10]);
   if(cmd===1&&d.length>=14)show("status",[["Bateria",d[8]+"%"],["Temperatura",d[10]+" °C"],["Modo",mode(d[11])],["Extrações feitas",u32(d,0)],["Situação",d[12]?"Trabalhando":"Parada"],["Carregador",d[9]===2?"Carga completa":d[9]?"Carregando":"Desconectado"],["Agendamento",d[13]?"Ativo":"Nenhum"]]);
-  if(cmd===1&&d.length>=14){idle=d[12]===0;if(idle){phase=0;setActive(false);endShot()}updateTest();if(idle&&!synced&&!waiting){synced=true;if(!recipe())load(d[11])}}
+  if(cmd===1&&d.length>=14){idle=d[12]===0;if(idle){phase=0;setActive(false);endShot()}updateTest();if(idle&&!synced&&!waiting){synced=true;if(!recipe()&&!cleanMode())load(d[11])}if(idle&&!waiting)restore()}
   else if(cmd===6&&d.length>=13){
-    phase=d[1];setActive(phase!==2);sample(d);
-    show("extract",[["Tempo",d[7]+" s"],["Água",d[5]+" °C"],["Fase",{0:"Aquecendo",1:"Extraindo",2:"Concluída"}[d[1]]||`Código ${d[1]}`]]);
+    phase=d[1];setActive(phase!==2);isClean(d)?cleanStep(d):sample(d);
+    if(!isClean(d))show("extract",[["Tempo",d[7]+" s"],["Água",d[5]+" °C"],["Fase",{0:"Aquecendo",1:"Extraindo",2:"Concluída"}[d[1]]||`Código ${d[1]}`]]);
   }
   else if(cmd===0xED&&d.length>=7){
     const a=[[0,"Excesso de água"],[1,"Sobrecarga na extração"],[2,"Proteção contra aquecer sem água"],[3,"Temperatura alta demais"],[4,"Falha de componente"],[6,"Bateria fraca"]].filter(([i])=>d[i]===1).map(x=>x[1]);
@@ -232,7 +238,7 @@ async function send(cmd,data,ms=3000){
   log("RESULTADO",r===true?"aceito (dd)":r===false?"recusado (ff)":"sem confirmação");
   return r;
 }
-function clean(){writer=notifier=null;buf=[];spoke=false;if(waiting)waiting.done(null);alarm=idle=starting=synced=false;loading=0;setActive(false);endShot(true);updateTest();for(const b of["disconnect","off"])$(b).disabled=true;$("connect").disabled=$("connectAll").disabled=false;$("connect").hidden=false;$("batt").hidden=true}
+function drop(){writer=notifier=null;buf=[];spoke=false;if(waiting)waiting.done(null);alarm=idle=starting=synced=false;loading=0;setActive(false);cleaning=false;cleanEnd=0;endShot(true);updateTest();for(const b of["disconnect","off"])$(b).disabled=true;$("connect").disabled=$("connectAll").disabled=false;$("connect").hidden=false;$("batt").hidden=true}
 async function connect(all){
   if(!navigator.bluetooth){setState("Este navegador não tem acesso ao Bluetooth. No computador, use o Chrome ou o Edge. No iPhone, use o app Bluefy.","bad");return}
   try{
@@ -245,7 +251,7 @@ async function connect(all){
     seen=device;
     device.addEventListener("gattserverdisconnected",()=>{log("INFO","desconectada");onDrop()});
   }
-  onDrop=()=>{if(ready){const was=active;clean();was?setState("Conexão perdida. Se ainda sair água, pare pelo botão da máquina.","bad"):setState("Desconectada. Toque em Conectar para voltar.")}else drops++};
+  onDrop=()=>{if(ready){const was=active;drop();was?setState("Conexão perdida. Se ainda sair água, pare pelo botão da máquina.","bad"):setState("Desconectada. Toque em Conectar para voltar.")}else drops++};
   for(let n=1;n<=3&&!ready;n++){
     const before=drops;
     try{
@@ -257,11 +263,11 @@ async function connect(all){
     }catch(e){
       problem=e.message||String(e);log("ERRO",`${step}: ${e.name||""} ${problem}`);
       try{device.gatt.disconnect()}catch{}
-      clean();$("connect").disabled=$("connectAll").disabled=true;
+      drop();$("connect").disabled=$("connectAll").disabled=true;
       if(n<3){setState(`Tentando de novo (${n+1} de 3)…`);await new Promise(r=>setTimeout(r,1000))}
     }
   }
-  if(!ready){clean();setState(`Não foi possível conectar. Parou em: ${step}. ${problem}`,"bad");return}
+  if(!ready){drop();setState(`Não foi possível conectar. Parou em: ${step}. ${problem}`,"bad");return}
   setState("Conectada: "+(device.name||"H3"),"ok");
   $("disconnect").disabled=false;$("connect").hidden=true;updateTest();
   // Falhar aqui não derruba a conexão.
@@ -310,7 +316,7 @@ async function load(m){
 }
 // Copia para a tela os ajustes que a máquina informa quando alguém mexe nela.
 function fill(m,d){
-  if(starting)return;
+  if(starting||cleaning||undo)return;
   if(loading&&loading!==m)return;
   loading=0;unread=false;
   if(Number($("mode").value)!==m){$("mode").value=m;listRecipes();$("rname").value=""}
@@ -318,26 +324,84 @@ function fill(m,d){
   else{val("pre",d[1]);water=d[2];val("bar",d[3]);val("time",d[4]);val("temp",d[5])}
   updateTest();
 }
-const fields=()=>["temp","pre",...($("mode").value==="3"?["t1","p1","t2","p2","t3","p3"]:["bar","time"])];
+const cleanMode=()=>$("mode").value==="5";
+const fields=()=>cleanMode()?[]:["temp","pre",...($("mode").value==="3"?["t1","p1","t2","p2","t3","p3"]:["bar","time"])];
 // A máquina corrige sozinha valores fora dos limites. O app só envia inteiros dentro deles.
 const valid=()=>fields().every(id=>$(id).checkValidity()&&Number.isInteger(num(id)));
 function updateTest(){
-  const three=$("mode").value==="3";$("grid").className=three?"three":"one";for(const e of $("grid").querySelectorAll("[data-m]"))e.hidden=(e.dataset.m==="3")!==three;
+  const clean=cleanMode(),dry=clean&&$("dry").checked,three=$("mode").value==="3";
+  $("clean").hidden=!clean;for(const id of["recipeBox","grid","totalRow","heatRow"])$(id).hidden=clean;
+  $("readyText").textContent=clean?"Tem água, copo grande embaixo e nenhum café":"Tem água na máquina e copo embaixo";$("readyBox").hidden=editing||dry;
+  $("cleanInfo").textContent=dry?"Esvazie o reservatório e deixe o copo embaixo. Esta opção só começa na máquina: aperte o botão dela 3 vezes seguidas. Com o app conectado, você acompanha e pode parar por aqui.":"Encha o reservatório, tire o café do filtro e ponha um copo grande embaixo. A água sai sem aquecer, a 9 bar, por até 60 s.";
+  $("start").textContent=clean?"Iniciar limpeza":"Iniciar";$("grid").className=three?"three":"one";for(const e of $("grid").querySelectorAll("[data-m]"))e.hidden=(e.dataset.m==="3")!==three;
   const sum=num("pre")+(three?num("t1")+num("t2")+num("t3"):num("time"));
   $("total").textContent=Number.isNaN(sum)?"":three?`Total: ${sum} s`:`Total: ${sum} s, mais uns segundos para molhar`;
   $("mode").disabled=$("recipe").disabled=!!loading||starting;
   $("tempBox").classList.toggle("off",!$("heat").checked);
-  recipeState();
-  const why=!writer?"Conecte a máquina.":loading?"Lendo os ajustes da máquina…":starting?"Iniciando…":alarm?"Há um alerta ativo na máquina.":active?"Preparo em andamento.":!idle?"Aguardando a máquina ficar livre. Depois de um preparo, leva uns 20 segundos.":!valid()?(three?"Corrija os valores. Use números inteiros: 3 a 12 bar, pré-infusão até 10 s e 60 a 96 °C.":"Corrija os valores. Use números inteiros: 6 a 12 bar, 10 a 60 s, pré-infusão até 10 s e 60 a 96 °C."):three&&sum>60?"O total vai até 60 s. Acima disso, a máquina corta as últimas etapas.":!$("ready").checked?(unread?"Não consegui ler os ajustes da máquina. Confira os valores. ":"")+"Confirme que há água e copo.":"";
+  if(!clean)recipeState();
+  const why=!writer?"Conecte a máquina.":loading?"Lendo os ajustes da máquina…":starting?"Iniciando…":alarm?"Há um alerta ativo na máquina.":active?(cleaning?"Limpeza em andamento.":"Preparo em andamento."):undo?"Devolvendo os ajustes da máquina…":dry?"Comece pelo botão da máquina: 3 toques seguidos.":!idle?"Aguardando a máquina ficar livre. Depois de um preparo, leva uns 20 segundos.":!valid()?(three?"Corrija os valores. Use números inteiros: 3 a 12 bar, pré-infusão até 10 s e 60 a 96 °C.":"Corrija os valores. Use números inteiros: 6 a 12 bar, 10 a 60 s, pré-infusão até 10 s e 60 a 96 °C."):three&&sum>60?"O total vai até 60 s. Acima disso, a máquina corta as últimas etapas.":!$("ready").checked?(unread?"Não consegui ler os ajustes da máquina. Confira os valores. ":"")+"Confirme que há água e copo.":"";
   $("testInfo").textContent=done&&!active&&!formShown()?"Toque em Novo preparo para voltar aos ajustes.":why||"Pronta para iniciar.";
   $("start").disabled=!!why;$("stop").disabled=!writer;
   if(!shown())draw();
 }
-for(const id of["temp","pre","bar","time","t1","p1","t2","p2","t3","p3","ready","heat"])$(id).addEventListener("input",()=>{done=null;layout();updateTest()});
-$("mode").onchange=()=>{listRecipes();pick(false);load(Number($("mode").value))};
+for(const id of["temp","pre","bar","time","t1","p1","t2","p2","t3","p3","ready","heat","wet","dry"])$(id).addEventListener("input",()=>{done=null;layout();updateTest()});
+$("mode").onchange=()=>{$("wet").checked=true;editing=false;listRecipes();pick(false);load(Number($("mode").value))};
 let run=0;
+// Limpeza. O programa da máquina é 9 bar por 60 s, sem aquecer, e só começa com 3 toques no botão dela:
+// nenhum comando Bluetooth o inicia. Com água, o app repete o mesmo programa pelo Personalizado
+// e depois devolve os ajustes que estavam gravados nele.
+const CLEAN=[0,92,20,9,20,9,20,9];
+const isClean=d=>cleaning||d[0]===5;
+let undo=null,cleanEnd=0;
+function cleanStep(d){
+  if(!cleaning){cleaning=true;cleanAt=Date.now();cleanEnd=0;done=null;layout()}
+  if(phase===2&&!cleanEnd)cleanEnd=Date.now();
+  const t=Math.min(60,d[0]===5?Math.round(((cleanEnd||Date.now())-cleanAt)/1000):d[7]);
+  heating=phase===2?"Limpeza concluída.":d[0]===5?"Limpeza iniciada na máquina":"Limpeza com água";
+  show("extract",[["Tempo",t+" s"],["Água",d[5]+" °C"],["Fase",phase===2?"Concluída":"Limpando"]]);
+  draw();
+}
+async function startClean(){
+  const my=++run;
+  starting=true;$("ready").checked=false;done=null;layout();updateTest();
+  let msg="";
+  try{
+    plan[3]=null;
+    let ok=await send(CMD.SELECT,[3])===true;
+    for(let i=0;i<20&&ok&&!plan[3]&&my===run;i++)await new Promise(r=>setTimeout(r,100));
+    if(my===run&&!(ok&&plan[3]))msg="Não consegui ler os ajustes da máquina. A limpeza não foi iniciada.";
+    else if(my===run){
+      const old=Array.from(plan[3]).slice(0,8);
+      // Se uma limpeza anterior não devolveu os ajustes, os originais são os que já estavam guardados.
+      if(old.join()!==CLEAN.join())store("h3.undo",old);
+      ok=await send(CMD.SET_STAGES,CLEAN)===true;
+      if(!ok)msg="A máquina não aceitou os ajustes. A limpeza não foi iniciada.";
+      else if(my===run&&!alarm){
+        cleaning=true;cleanAt=Date.now();cleanEnd=0;
+        ok=await send(CMD.RUN,[3,0,1])===true;
+        if(ok){phase=1;setActive(true)}else cleaning=false;
+        if(my===run)msg=ok?"Pedido de limpeza aceito.":"A máquina não confirmou o início. Confira nela e use Parar se precisar.";
+      }
+    }
+  }catch(e){log("ERRO",e.message);msg="Falha ao enviar: "+e.message}
+  starting=false;updateTest();if(msg)$("testInfo").textContent=msg;
+}
+// Com a máquina parada, devolve ao Personalizado os ajustes de antes da limpeza.
+async function restore(){
+  // Um aviso de "parada" enviado logo antes do início não vale.
+  if(cleaning&&Date.now()-cleanAt<3000)return;
+  if(cleaning){cleaning=false;cleanEnd=0;layout();updateTest()}
+  if(undo||starting||loading||!writer)return;
+  const old=read("h3.undo",null);if(!Array.isArray(old))return;
+  undo=old;updateTest();
+  let ok=false;
+  try{ok=await send(CMD.SET_STAGES,old)===true;if(ok){plan[3]=old;localStorage.removeItem("h3.undo")}}catch(e){log("ERRO","devolver ajustes: "+e.message)}
+  // Ajustes que a máquina repetir logo depois não mudam a tela.
+  setTimeout(()=>{undo=null;updateTest()},ok?400:3000);
+}
 $("start").onclick=async()=>{
   if(starting||loading||!idle||alarm||$("start").disabled)return;
+  if(cleanMode())return startClean();
   const m=Number($("mode").value),my=++run,heat=$("heat").checked?1:0;
   starting=true;$("ready").checked=false;done=null;editing=false;layout();updateTest();
   let msg="";
@@ -354,7 +418,7 @@ $("start").onclick=async()=>{
 };
 // Parar passa na frente de qualquer envio e tenta de novo se não houver confirmação.
 $("stop").onclick=async()=>{
-  halted=active;run++;const m=Number($("mode").value),was=active;let ok=false;
+  halted=active;run++;const m=cleanMode()?3:Number($("mode").value),was=active;let ok=false;
   for(let i=0;i<3&&!ok&&writer;i++){
     if(waiting)waiting.done(null);
     await new Promise(r=>setTimeout(r));
@@ -418,7 +482,7 @@ twice("rdel",()=>{const x=recipe();if(!x)return;recipes=recipes.filter(y=>y!==x)
 // Extrações: cada ponto é [segundos, pressão real, pressão ajustada, temperatura].
 let shots=read("h3.shots",[]),cur=null,view=null,done=null,startedWith="",hover=-1,tab="cafe",editing=false;
 if(!Array.isArray(shots))shots=[];
-function setActive(on){active=on;if(!on)startedWith="";else editing=false;layout()}
+function setActive(on){const began=on&&!active;active=on;if(!on)startedWith="";else editing=false;layout();if(began)updateTest()}
 // No celular, o preparo troca os ajustes pelo gráfico. Em telas largas, os dois ficam lado a lado.
 const wide=matchMedia("(min-width:760px) and (min-height:480px)");
 const formShown=()=>wide.matches||!(active||done);
@@ -430,7 +494,7 @@ function layout(){
   for(const b of document.querySelectorAll("nav button"))b.toggleAttribute("aria-current",false),b.dataset.tab===tab&&b.setAttribute("aria-current","page");
   const form=formShown();
   $("form").hidden=!form;$("extract").hidden=!(active||done);$("right").hidden=editing&&!wide.matches;
-  $("edit").hidden=!editing;$("editBtn").setAttribute("aria-expanded",editing);$("readyBox").hidden=$("modeRow").hidden=editing;
+  $("edit").hidden=!editing;$("editBtn").setAttribute("aria-expanded",editing);$("modeRow").hidden=editing;$("readyBox").hidden=editing||(cleanMode()&&$("dry").checked);
   $("start").hidden=active||!form;$("again").hidden=active||form;
   // Parar fica visível em qualquer aba enquanto a máquina trabalha.
   $("acts").hidden=!active&&(tab!=="cafe"||editing);
@@ -513,7 +577,7 @@ const when=t=>new Date(t).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",
 const shotName=x=>x.name||mode(x.mode);
 // Curva que a máquina vai seguir com os valores da tela, sem as rampas entre etapas.
 function preview(){
-  if(!valid())return null;
+  if(cleanMode()||cleaning||!valid())return null;
   const m=Number($("mode").value),v=current().v;
   const parts=m===3?[["Etapa 1",v.t1,v.p1],["Pré-infusão",v.pre,0],["Etapa 2",v.t2,v.p2],["Etapa 3",v.t3,v.p3]]:[["Molhar",3,3],["Pré-infusão",v.pre,0],["Extração",v.time,v.bar]];
   let t=0;const pts=[],stages=[];
@@ -595,7 +659,7 @@ $("save").onclick=async()=>{
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join("\r\n")],{type:"text/plain"}));a.download="registro-bincoo-h3.txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 show("status",[["Bateria","–"],["Temperatura","–"],["Modo","–"]]);
 listRecipes();listShots();layout();updateTest();
-log("INFO","versão 0.8: "+navigator.userAgent);
+log("INFO","versão 0.9: "+navigator.userAgent);
 </script>
 </body>
 </html>
