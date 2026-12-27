@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bincoo H3 em português</title>
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--ink:#16202e;--soft:#5a6676;--line:#dde2e9;--main:#0b4a9e;--ok:#177245;--bad:#b3261e;--log:#f7f8fa}
+@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#1a212b;--ink:#e9edf3;--soft:#a3afbf;--line:#303a47;--main:#6ea8f5;--ok:#63c794;--bad:#ff8f86;--log:#131922}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.5rem;margin:0}
+h2{font-size:1.05rem;margin:0 0 12px}
+p{margin:0 0 12px}
+.soft{color:var(--soft)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 18px;border-radius:9px;border:1px solid var(--main);background:transparent;color:var(--main);cursor:pointer}
+button.main{background:var(--main);color:var(--card)}
+button.bad{border-color:var(--bad);color:var(--bad)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:0}
+dt{color:var(--soft);font-size:.86rem}
+dd{margin:0;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#state{font-weight:600}#state.ok{color:var(--ok)}#state.bad{color:var(--bad)}
+#alarms{color:var(--bad);font-weight:600}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}.form[hidden]{display:none}.form .wide{grid-column:1/-1}
+.form label{display:grid;gap:4px;font-size:.92rem;color:var(--soft)}
+input[type=number],select{font:inherit;font-size:1rem;color:var(--ink);background:var(--log);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px;width:100%}
+input:invalid{border-color:var(--bad)}input:focus-visible,select:focus-visible{outline:3px solid var(--main);outline-offset:1px}
+.check{display:flex;gap:10px;align-items:flex-start}.check input{width:20px;height:20px;margin-top:2px;flex:none}
+pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding:12px;max-height:260px;overflow:auto;font:13px/1.5 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Bincoo H3</h1>
+<p class="soft">Versão 0.5. Fique ao lado da máquina durante o preparo.</p>
+
+<section aria-labelledby="h-con">
+<h2 id="h-con">Conexão</h2>
+<p id="state" role="status">Desconectada</p>
+<div class="row">
+<button class="main" id="connect">Conectar à H3</button>
+<button id="connectAll">Minha máquina não aparece</button>
+<button id="disconnect" disabled>Desconectar</button>
+</div>
+</section>
+
+<section aria-labelledby="h-st">
+<h2 id="h-st">Máquina</h2>
+<p id="alarms" role="alert"></p>
+<dl id="status"></dl>
+<div class="row" style="margin-top:16px">
+<button class="bad" id="off" disabled>Desligar a máquina</button>
+</div>
+</section>
+
+<section aria-labelledby="h-te">
+<h2 id="h-te">Preparar</h2>
+<div class="form">
+<label class="wide">Modo<select id="mode"><option value="1">Pressão constante</option><option value="2">Pressão manual</option><option value="3">Personalizado (3 etapas)</option></select></label>
+<label class="wide">Temperatura (°C)<input id="temp" type="number" min="60" max="96" value="92"></label>
+</div>
+<div class="form" id="single">
+<label>Pressão (bar)<input id="bar" type="number" min="1" max="12" value="9"></label><label>Tempo (s)<input id="time" type="number" min="5" max="60" value="35"></label>
+</div>
+<div class="form" id="stages" hidden>
+<label>Etapa 1: pressão (bar)<input id="p1" type="number" min="1" max="12" value="6"></label><label>Etapa 1: tempo (s)<input id="t1" type="number" min="1" max="60" value="5"></label>
+</div>
+<div class="form">
+<label class="wide">Pré-infusão: espera depois de molhar (s)<input id="pre" type="number" min="0" max="10" value="5"></label>
+</div>
+<div class="form" id="stages2" hidden>
+<label>Etapa 2: pressão (bar)<input id="p2" type="number" min="1" max="12" value="9"></label><label>Etapa 2: tempo (s)<input id="t2" type="number" min="1" max="60" value="20"></label>
+<label>Etapa 3: pressão (bar)<input id="p3" type="number" min="1" max="12" value="6"></label><label>Etapa 3: tempo (s)<input id="t3" type="number" min="1" max="60" value="15"></label>
+</div>
+<p id="total"></p>
+<p><label class="check"><input type="checkbox" id="heat"> Aquecer a água antes</label></p>
+<p><label class="check"><input type="checkbox" id="ready"> A máquina está montada, com água, e há um copo embaixo</label></p>
+<p id="testInfo" class="soft" role="status"></p>
+<div class="row"><button class="main" id="start" disabled>Iniciar</button><button class="bad" id="stop" disabled>Parar</button></div>
+<p class="soft" style="margin:12px 0 0">Se o Bluetooth cair, a máquina continua sozinha: pare pelo botão dela.</p>
+</section>
+
+<section aria-labelledby="h-ex">
+<h2 id="h-ex">Extração em andamento</h2>
+<dl id="extract"></dl>
+</section>
+
+<section aria-labelledby="h-pa">
+<h2 id="h-pa">Ajustes recebidos da máquina</h2>
+<div id="params" class="soft">Nenhum ajuste recebido ainda.</div>
+</section>
+
+<section aria-labelledby="h-log">
+<h2 id="h-log">Registro para análise</h2>
+<p class="soft">Guarda só as mensagens trocadas com a máquina. Nada é enviado pela internet.</p>
+<div class="row"><button id="save">Salvar registro</button><button id="mark">Anotar momento</button></div>
+<pre id="log" tabindex="0" aria-label="Registro"></pre>
+</section>
+</main>
+<script>
+"use strict";
+// Protocolo: 5A | comando | tamanho | dados | XOR(comando, tamanho, dados) | AA
+const u16=x=>`0000${x}-0000-1000-8000-00805f9b34fb`;
+const SERVICES=["fff0","ffe0","ae00","ae30","ae10"].map(u16);
+const WRITE=["fff2","ffe1","ae10"].map(u16), NOTIFY=["fff1","ffe2","ae02"].map(u16);
+const CMD={SELECT:0x00,SET:0x02,SET_STAGES:0x03,RUN:0x07,BACK:0x08,VERSION:0xB0,POWER_OFF:0x0A};
+const MODES={1:"Pressão constante",2:"Pressão manual",3:"Personalizado",4:"Receita pronta"};
+const $=id=>document.getElementById(id);
+const hex=a=>Array.from(a,b=>b.toString(16).padStart(2,"0")).join(" ");
+let device=null,writer=null,notifier=null,buf=[],lines=[],waiting=null,spoke=false;
+const params={};
+let alarm=false,idle=false,starting=false,water=10,phase=0,loading=0,synced=false;
+
+function xor(cmd,data){let x=cmd^data.length;for(const b of data)x^=b;return x&255}
+function frame(cmd,data){return new Uint8Array([0x5A,cmd,data.length,...data,xor(cmd,data),0xAA])}
+// Junta pedaços, separa mensagens coladas e descarta lixo.
+function feed(bytes,onFrame){
+  buf.push(...bytes);
+  while(buf.length){
+    if(buf[0]!==0x5A){buf.shift();continue}
+    if(buf.length<3)return;
+    const n=buf[2]+5;
+    if(buf.length<n)return;
+    const f=buf.slice(0,n),data=f.slice(3,-2);
+    if(f[n-1]===0xAA&&f[n-2]===xor(f[1],data)){buf=buf.slice(n);onFrame(f[1],data)}
+    else buf.shift();
+  }
+}
+function log(kind,text){
+  lines.push(`${new Date().toISOString().slice(11,23)} ${kind} ${text}`);
+  $("log").textContent=lines.slice(-200).join("\n");$("log").scrollTop=1e9;
+}
+function setState(t,c=""){$("state").textContent=t;$("state").className=c}
+function show(id,rows){
+  $(id).replaceChildren(...rows.map(([k,v])=>{const d=document.createElement("div"),a=document.createElement("dt"),b=document.createElement("dd");a.textContent=k;b.textContent=v;d.append(a,b);return d}));
+}
+const u32=(d,i)=>((d[i]<<24)|(d[i+1]<<16)|(d[i+2]<<8)|d[i+3])>>>0;
+const mode=m=>MODES[m]||`Código ${m}`;
+function handle(cmd,d){
+  spoke=true;$("off").disabled=!writer;
+  log("RECEBI",`cmd ${cmd.toString(16).padStart(2,"0")} | ${hex(d)}`);
+  if(d.length===1&&(d[0]===0xDD||d[0]===0xFF)){if(waiting&&waiting.cmd===cmd)waiting.done(d[0]===0xDD);return}
+  if(cmd===1&&d.length>=14)show("status",[["Bateria",d[8]+"%"],["Temperatura",d[10]+" °C"],["Modo",mode(d[11])],["Extrações feitas",u32(d,0)],["Situação",d[12]?"Trabalhando":"Parada"],["Carregador",d[9]===2?"Carga completa":d[9]?"Carregando":"Desconectado"],["Agendamento",d[13]?"Ativo":"Nenhum"]]);
+  if(cmd===1&&d.length>=14){idle=d[12]===0;if(idle)phase=0;updateTest();if(idle&&!synced&&!waiting){synced=true;load(d[11])}}
+  else if(cmd===6&&d.length>=13){phase=d[1];show("extract",[["Modo",mode(d[0])],["Pressão real",(d[3]/10).toFixed(1).replace(".",",")+" bar"],["Pressão alvo",d[2]+" bar"],["Temperatura",d[5]+" °C"],["Temperatura alvo",d[4]+" °C"],["Tempo",d[7]+" s"],["Vazão (sem unidade)",d[6]],["Fase",{1:"Extraindo",2:"Concluída"}[d[1]]||`Código ${d[1]}`]])}
+  else if(cmd===0xED&&d.length>=7){
+    const a=[[0,"Excesso de água"],[1,"Sobrecarga na extração"],[2,"Proteção contra aquecer sem água"],[3,"Temperatura alta demais"],[4,"Falha de componente"],[6,"Bateria fraca"]].filter(([i])=>d[i]===1).map(x=>x[1]);
+    alarm=a.length>0;updateTest();$("alarms").textContent=a.length?"Alerta: "+a.join(", "):"";
+  }
+  else if(cmd===2&&d.length>=6){fill(d[0],d);params[mode(d[0])]=`pré-infusão ${d[1]}, água ${d[2]}, pressão ${d[3]}, tempo ${d[4]}, temperatura ${d[5]} °C`;showParams()}
+  else if((cmd===3||cmd===4)&&d.length>=8){if(cmd===3)fill(3,d);params[mode(cmd)]=`pré-infusão ${d[0]}, temperatura ${d[1]} °C, etapas: ${[0,1,2].map(i=>`${d[2+2*i]} s a ${d[3+2*i]} bar`).join("; ")}`;showParams()}
+  else if(cmd===0xB0)log("VERSÃO",String.fromCharCode(...d));
+}
+function showParams(){$("params").replaceChildren(...Object.entries(params).map(([k,v])=>{const p=document.createElement("p"),b=document.createElement("strong");b.textContent=k+": ";p.append(b,v);return p}))}
+async function send(cmd,data,ms=3000){
+  if(!writer)throw Error("Máquina desconectada");
+  if(waiting)throw Error("Aguarde a resposta anterior");
+  const f=frame(cmd,data);
+  const answer=new Promise(r=>{const t=setTimeout(()=>{waiting=null;r(null)},ms);waiting={cmd,done:v=>{clearTimeout(t);waiting=null;r(v)}}});
+  log("ENVIEI",hex(f));
+  const how=writer.properties.write?"writeValueWithResponse":"writeValueWithoutResponse";
+  try{await writer[writer[how]?how:"writeValue"](f)}
+  catch(e){waiting&&waiting.done(null);throw e}
+  const r=await answer;
+  log("RESULTADO",r===true?"aceito (dd)":r===false?"recusado (ff)":"sem confirmação");
+  return r;
+}
+function clean(){writer=notifier=null;buf=[];spoke=false;if(waiting)waiting.done(null);alarm=idle=starting=synced=false;loading=0;updateTest();for(const b of["disconnect","off"])$(b).disabled=true;$("connect").disabled=$("connectAll").disabled=false}
+async function connect(all){
+  if(!navigator.bluetooth){setState("Este navegador não tem acesso ao Bluetooth. No computador, use o Chrome ou o Edge. No iPhone, use o app Bluefy.","bad");return}
+  try{
+    device=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:SERVICES}:{filters:["BC-","bc-","Bc-"].map(namePrefix=>({namePrefix})),optionalServices:SERVICES});
+  }catch(e){setState(e.name==="NotFoundError"?"Nenhuma máquina escolhida.":"Erro ao procurar: "+e.message,e.name==="NotFoundError"?"":"bad");log("ERRO",e.name+": "+e.message);return}
+  $("connect").disabled=$("connectAll").disabled=true;
+  setState("Conectando a "+(device.name||"aparelho sem nome")+"…");
+  device.ongattserverdisconnected=()=>{log("INFO","desconectada");clean();setState("Desconectada")};
+  try{
+    const g=await device.gatt.connect();
+    log("INFO","conectada: "+device.name);
+    // Alguns navegadores de iPhone podem não listar tudo de uma vez: nesse caso, busca um por um.
+    let found=[];
+    try{found=await g.getPrimaryServices()}catch(e){log("INFO","lista de serviços indisponível: "+e.message)}
+    if(!found.length)for(const u of SERVICES)try{found.push(await g.getPrimaryService(u))}catch{}
+    for(const s of found){
+      for(const c of await s.getCharacteristics()){
+        const p=["read","write","writeWithoutResponse","notify","indicate"].filter(k=>c.properties[k]);
+        log("GATT",`${s.uuid.slice(4,8)} / ${c.uuid.slice(4,8)} [${p}]`);
+        if(!writer&&WRITE.includes(c.uuid)&&(c.properties.write||c.properties.writeWithoutResponse))writer=c;
+        if(!notifier&&NOTIFY.includes(c.uuid)&&(c.properties.notify||c.properties.indicate))notifier=c;
+      }
+    }
+    if(!writer||!notifier)throw Error("não achei os canais de comunicação esperados neste aparelho");
+    notifier.addEventListener("characteristicvaluechanged",e=>{const v=e.target.value;feed(new Uint8Array(v.buffer,v.byteOffset,v.byteLength),handle)});
+    await notifier.startNotifications();
+    setState("Conectada: "+device.name,"ok");
+    $("disconnect").disabled=false;
+    await send(CMD.VERSION,[0]);
+  }catch(e){log("ERRO",e.name+": "+e.message);const linked=device.gatt.connected;if(linked)device.gatt.disconnect();clean();setState("Não foi possível conectar: "+e.message,"bad")}
+}
+$("connect").onclick=()=>connect(false);
+$("connectAll").onclick=()=>connect(true);
+$("disconnect").onclick=()=>device&&device.gatt.disconnect();
+const num=id=>$(id).valueAsNumber,val=(id,v)=>{$(id).value=v};
+// Escolhe o modo na máquina, que responde com os ajustes salvos nela. Não inicia nada.
+async function load(m){
+  if(!writer||!idle||starting||![1,2,3].includes(m))return;
+  loading=m;updateTest();
+  let ok=false;
+  try{ok=await send(CMD.SELECT,[m])===true}catch(e){log("ERRO",e.message)}
+  for(let i=0;i<15&&ok&&loading===m;i++)await new Promise(r=>setTimeout(r,100));
+  if(loading===m){loading=0;log("INFO","ajustes do modo não recebidos");updateTest();$("testInfo").textContent="Não consegui ler os ajustes da máquina. Confira os valores antes de iniciar."}
+}
+// Copia para a tela os ajustes que a máquina informa quando alguém mexe nela.
+function fill(m,d){
+  if(starting)return;
+  if(loading&&loading!==m)return;
+  loading=0;$("mode").value=m;
+  if(m===3){val("pre",d[0]);val("temp",d[1]);[1,2,3].forEach(i=>{val("t"+i,d[2*i]);val("p"+i,d[2*i+1])})}
+  else{val("pre",d[1]);water=d[2];val("bar",d[3]);val("time",d[4]);val("temp",d[5])}
+  updateTest();
+}
+const fields=()=>["temp","pre",...($("mode").value==="3"?["t1","p1","t2","p2","t3","p3"]:["bar","time"])];
+// A máquina não confere limites, então o app só envia inteiros dentro da faixa de cada campo.
+const valid=()=>fields().every(id=>$(id).checkValidity()&&Number.isInteger(num(id)));
+function updateTest(){
+  const three=$("mode").value==="3";$("stages").hidden=$("stages2").hidden=!three;$("single").hidden=three;
+  const sum=num("pre")+(three?num("t1")+num("t2")+num("t3"):num("time"));
+  $("total").textContent=Number.isNaN(sum)?"":three?`Tempo total: ${sum} s`:`Tempo total: ${sum} s, mais alguns segundos para molhar o café`;
+  $("mode").disabled=!!loading||starting;
+  const why=!writer?"Conecte a máquina.":loading?"Lendo os ajustes da máquina…":starting?"Iniciando…":alarm?"Há um alerta ativo na máquina.":!idle?"Aguardando a máquina ficar livre. Depois de um preparo, leva uns 20 segundos.":!valid()?"Corrija os valores: use números inteiros dentro dos limites.":!$("ready").checked?"Confirme que a máquina está pronta.":"";
+  $("testInfo").textContent=why||"Pronta para iniciar.";
+  $("start").disabled=!!why;$("stop").disabled=!writer;
+}
+for(const id of["temp","pre","bar","time","t1","p1","t2","p2","t3","p3","ready"])$(id).addEventListener("input",updateTest);
+$("mode").onchange=()=>{updateTest();load(Number($("mode").value))};
+let run=0;
+$("start").onclick=async()=>{
+  if(starting||loading||!idle||alarm||!valid())return;
+  const m=Number($("mode").value),my=++run,heat=$("heat").checked?1:0;
+  starting=true;$("ready").checked=false;updateTest();
+  let msg="";
+  try{
+    const set=m===3?await send(CMD.SET_STAGES,[num("pre"),num("temp"),...[1,2,3].flatMap(i=>[num("t"+i),num("p"+i)])]):await send(CMD.SET,[m,num("pre"),water,num("bar"),num("time"),num("temp")]);
+    if(set!==true)msg="A máquina não aceitou os ajustes. Nada foi iniciado.";
+    else if(my===run&&!alarm){
+      const ok=await send(CMD.RUN,[m,heat,1]);if(ok===true)phase=1;
+      if(my===run)msg=ok===true?"Pedido de início aceito. Acompanhe abaixo.":"A máquina não confirmou o início. Confira nela e use Parar se precisar.";
+    }
+  }catch(e){log("ERRO",e.message);msg="Falha ao enviar: "+e.message}
+  starting=false;updateTest();if(msg)$("testInfo").textContent=msg;
+};
+// Parar passa na frente de qualquer envio e tenta de novo se não houver confirmação.
+$("stop").onclick=async()=>{
+  run++;const m=Number($("mode").value),was=phase===1;let ok=false;
+  for(let i=0;i<3&&!ok&&writer;i++){
+    if(waiting)waiting.done(null);
+    await new Promise(r=>setTimeout(r));
+    try{ok=await send(...(i===1?[CMD.BACK,[0]]:[CMD.RUN,[m,0,0]]),1000)===true}catch(e){log("ERRO",e.message)}
+  }
+  for(let i=0;i<30&&ok&&was&&phase===1&&writer;i++)await new Promise(r=>setTimeout(r,100));
+  if(ok&&was&&phase===1)ok=false;
+  $("testInfo").textContent=ok?(was?"A máquina informou que parou. Confira se a água cessou.":"Pedido de parada aceito. Não havia extração em andamento."):"A parada não foi confirmada. PARE PELO BOTÃO DA MÁQUINA.";
+};
+let armed=0;
+$("off").onclick=async()=>{
+  if(Date.now()-armed>4000){armed=Date.now();$("off").textContent="Toque de novo para desligar";setTimeout(()=>$("off").textContent="Desligar a máquina",4000);return}
+  armed=0;$("off").textContent="Desligar a máquina";
+  try{await send(CMD.POWER_OFF,[0])}catch(e){log("ERRO",e.message)}
+};
+let marks=0;
+$("mark").onclick=()=>log("MARCA","momento "+(++marks));
+$("save").onclick=async()=>{
+  const file=new File([lines.join("\r\n")],"registro-bincoo-h3.txt",{type:"text/plain"});
+  if(/iPhone|iPad/.test(navigator.userAgent)&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]})}catch(e){log("ERRO",e.message)}return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join("\r\n")],{type:"text/plain"}));a.download="registro-bincoo-h3.txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+show("status",[["Bateria","–"],["Temperatura","–"],["Modo","–"]]);
+show("extract",[["Pressão real","–"],["Temperatura","–"],["Tempo","–"]]);
+updateTest();
+log("INFO","versão 0.5");
+</script>
+</body>
+</html>
