@@ -19,6 +19,7 @@ header>div{flex:1;min-width:0}h1{font-size:1rem;line-height:1.25;margin:0}h1 sma
 #cafe{display:flex;flex-direction:column;gap:8px;overflow:hidden}
 #form{flex:0 1 auto;min-height:0;overflow-y:auto;display:grid;gap:8px;padding:2px}
 #right{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:4px;overflow:hidden}
+#live{display:flex;align-items:center;gap:10px}#live button{width:64px;min-height:48px;font-size:1.5rem;line-height:1;padding:0}#live p{flex:1;margin:0;text-align:center;line-height:1.2}#live b{display:block;font-size:1.15rem}#live span{font-size:.82rem;color:var(--soft)}
 #slot{flex:1 1 0;min-height:0;overflow:hidden}
 #shotTitle{margin:0;font-size:.88rem}
 #acts{padding:6px 14px 8px;border-top:1px solid var(--line)}#testInfo{margin:0 0 6px;font-size:.88rem;line-height:1.3}
@@ -79,7 +80,7 @@ pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding
 </head>
 <body>
 <header>
-<div><h1>Bincoo H3 <small>v0.10</small></h1><p id="state" role="status">Desconectada</p></div>
+<div><h1>Bincoo H3 <small>v0.11</small></h1><p id="state" role="status">Desconectada</p></div>
 <span id="batt" hidden></span>
 <button class="main" id="connect">Conectar</button>
 </header>
@@ -98,7 +99,7 @@ pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding
 </div>
 <div id="grid" class="one">
 <span data-m="3" style="grid-area:h1">Etapa 1</span><span data-m="3" style="grid-area:h0">Pré-infusão</span><span data-m="1" style="grid-area:hw">Molhar (ml)</span><span data-m="1" style="grid-area:h0">Espera (s)</span><span data-m="3" style="grid-area:h2">Etapa 2</span><span data-m="3" style="grid-area:h3">Etapa 3</span>
-<span data-m="1" style="grid-area:hb">Pressão (bar)</span><span data-m="1" style="grid-area:ht">Tempo (s)</span>
+<span data-m="1" id="barLabel" style="grid-area:hb">Pressão (bar)</span><span data-m="1" style="grid-area:ht">Tempo (s)</span>
 <span data-m="3" style="grid-area:lb">bar</span><span data-m="3" style="grid-area:ls">s</span>
 <input data-m="3" id="p1" type="number" inputmode="numeric" aria-label="Etapa 1: pressão em bar" min="3" max="12" value="6" style="grid-area:p1"><input data-m="3" id="t1" type="number" inputmode="numeric" aria-label="Etapa 1: tempo em segundos" min="1" max="60" value="5" style="grid-area:t1">
 <input data-m="1" id="water" type="number" inputmode="numeric" aria-label="Pré-infusão: água para molhar o café, em ml" min="0" max="10" value="10" style="grid-area:water">
@@ -119,6 +120,7 @@ pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding
 <div id="right">
 <p id="shotTitle" class="soft" role="status"></p>
 <dl id="extract" hidden></dl>
+<div id="live" hidden><button id="less" aria-label="Diminuir a pressão">−</button><p role="status"><b id="goal"></b><span id="liveInfo"></span></p><button id="more" aria-label="Aumentar a pressão">+</button></div>
 <div id="slot"><div id="charts" hidden>
 <div class="legend" id="legP"></div><div class="plot" id="plotP" tabindex="0" role="img"></div>
 <div class="legend" id="legT"></div><div class="plot" id="plotT" role="img"></div>
@@ -214,7 +216,7 @@ function handle(cmd,d){
   if(cmd===1&&d.length>=14)show("status",[["Bateria",d[8]+"%"],["Temperatura",d[10]+" °C"],["Modo",mode(d[11])],["Extrações feitas",u32(d,0)],["Situação",d[12]?"Trabalhando":"Parada"],["Carregador",d[9]===2?"Carga completa":d[9]?"Carregando":"Desconectado"],["Agendamento",d[13]?"Ativo":"Nenhum"]]);
   if(cmd===1&&d.length>=14){idle=d[12]===0;if(idle){phase=0;setActive(false);endShot()}updateTest();if(idle&&!synced&&!waiting){synced=true;if(!recipe()&&!cleanMode())load(d[11])}if(idle&&!waiting)restore()}
   else if(cmd===6&&d.length>=13){
-    phase=d[1];setActive(phase!==2);isClean(d)?cleanStep(d):sample(d);
+    phase=d[1];setActive(phase!==2);isClean(d)?cleanStep(d):sample(d);liveStep(d);
     if(!isClean(d))show("extract",[["Tempo",d[7]+" s"],["Água",d[5]+" °C"],["Fase",{0:"Aquecendo",1:"Extraindo",2:"Concluída"}[d[1]]||`Código ${d[1]}`]]);
   }
   else if(cmd===0xED&&d.length>=7){
@@ -239,7 +241,7 @@ async function send(cmd,data,ms=3000){
   log("RESULTADO",r===true?"aceito (dd)":r===false?"recusado (ff)":"sem confirmação");
   return r;
 }
-function drop(){writer=notifier=null;buf=[];spoke=false;if(waiting)waiting.done(null);alarm=idle=starting=synced=false;loading=0;setActive(false);cleaning=false;cleanEnd=0;endShot(true);updateTest();for(const b of["disconnect","off"])$(b).disabled=true;$("connect").disabled=$("connectAll").disabled=false;$("connect").hidden=false;$("batt").hidden=true}
+function drop(){writer=notifier=null;buf=[];spoke=false;if(waiting)waiting.done(null);alarm=idle=starting=synced=false;loading=0;setActive(false);live=null;cleaning=false;cleanEnd=0;endShot(true);updateTest();for(const b of["disconnect","off"])$(b).disabled=true;$("connect").disabled=$("connectAll").disabled=false;$("connect").hidden=false;$("batt").hidden=true}
 async function connect(all){
   if(!navigator.bluetooth){setState("Este navegador não tem acesso ao Bluetooth. No computador, use o Chrome ou o Edge. No iPhone, use o app Bluefy.","bad");return}
   try{
@@ -336,6 +338,7 @@ function updateTest(){
   $("cleanInfo").textContent=dry?"Esvazie o reservatório e deixe o copo embaixo. Esta opção só começa na máquina: aperte o botão dela 3 vezes seguidas. Com o app conectado, você acompanha e pode parar por aqui.":"Encha o reservatório, tire o café do filtro e ponha um copo grande embaixo. A água sai sem aquecer, a 9 bar, por até 60 s.";
   $("start").textContent=clean?"Iniciar limpeza":"Iniciar";$("grid").className=three?"three":"one";for(const e of $("grid").querySelectorAll("[data-m]"))e.hidden=(e.dataset.m==="3")!==three;
   const sum=num("pre")+(three?num("t1")+num("t2")+num("t3"):num("time"));
+  $("barLabel").textContent=$("mode").value==="2"?"Máxima (bar)":"Pressão (bar)";
   $("total").textContent=Number.isNaN(sum)?"":three?`Total: ${sum} s`:`Total: ${sum} s${num("water")?", mais uns segundos para molhar":""}`;
   $("mode").disabled=$("recipe").disabled=!!loading||starting;
   $("tempBox").classList.toggle("off",!$("heat").checked);
@@ -352,6 +355,50 @@ let run=0;
 // nenhum comando Bluetooth o inicia. Com água, o app repete o mesmo programa pelo Personalizado
 // e depois devolve os ajustes que estavam gravados nele.
 const CLEAN=[0,92,20,9,20,9,20,9];
+// Pressão ao vivo, só no modo manual e depois da espera. Nessa etapa, o comando de ajustes muda
+// apenas a pressão, até o valor escolhido antes de iniciar. Fora dela, ele gravaria os ajustes.
+const LIVE_MIN=3;
+let live=null;
+function liveStep(d){
+  if(!active||cleaning||d[0]!==2){if(live){live=null;layout()}return}
+  if(!live){live={main:false,moved:false,goal:null,sent:null,max:null,same:0,last:-1,at:0,busy:false,error:""};layout()}
+  const l=live,bar=d[2];
+  if(phase===1){
+    // Molhando, a máquina informa 3 bar; na espera, 0; depois sobe a partir de 1.
+    if(bar!==3)l.moved=true;
+    if(!l.main&&l.moved&&bar>0){l.main=true;l.max=plan[2]?plan[2][3]:null;l.goal=l.sent=l.max}
+    l.same=bar===l.last?l.same+1:0;l.last=bar;
+    // Pressão mudada pelo anel da máquina: o app acompanha.
+    if(l.main&&l.max&&!l.busy&&l.same>=2&&bar!==l.goal&&Date.now()-l.at>4000)l.goal=l.sent=bar;
+  }
+  drawLive();
+}
+function drawLive(){
+  const l=live;if(!l)return;
+  const on=l.main&&l.max;
+  $("goal").textContent=on?`${l.goal} bar`:"Pressão";
+  $("liveInfo").textContent=l.error||(on?`máximo desta extração: ${l.max} bar`:l.main?"Sem os ajustes da máquina, não dá para controlar":phase===0?"Aquecendo. O controle libera depois da espera":l.moved?"Na espera. O controle libera em seguida":"Molhando o café. O controle libera depois da espera");
+  $("less").disabled=!on||l.goal<=LIVE_MIN;$("more").disabled=!on||l.goal>=l.max;
+}
+async function nudge(step){
+  const l=live,my=run;
+  if(!l||!l.main||!l.max||!active||!writer)return;
+  l.goal=Math.max(Math.min(LIVE_MIN,l.max),Math.min(l.max,l.goal+step));l.error="";drawLive();
+  if(l.busy)return;
+  l.busy=true;
+  // Toques rápidos viram um só pedido, com o último valor.
+  while(live===l&&active&&my===run&&l.goal!==l.sent&&!l.error){
+    const want=l.goal,p=plan[2];
+    await new Promise(r=>setTimeout(r,150));
+    if(want!==l.goal)continue;
+    if(live!==l||!active||my!==run||phase!==1)break;
+    let ok=null;
+    try{ok=await send(CMD.SET,[2,p[1],p[2],want,p[4],p[5]],1500)}catch(e){log("ERRO",e.message)}
+    if(live!==l||my!==run)break;
+    if(ok===true){l.sent=want;l.at=Date.now()}else{l.goal=l.sent;l.error="A máquina não confirmou a mudança"}
+  }
+  l.busy=false;drawLive();
+}
 const isClean=d=>cleaning||d[0]===5;
 let undo=null,cleanEnd=0;
 function cleanStep(d){
@@ -490,12 +537,13 @@ const formShown=()=>wide.matches||!(active||done);
 const shown=()=>tab==="hist"?view:cur||done;
 let last="";
 function layout(){
-  const now=[tab,active,!!done,!!view,editing,wide.matches].join();if(now===last)return;last=now;
+  const now=[tab,active,!!live,!!done,!!view,editing,wide.matches].join();if(now===last)return;last=now;
   for(const t of["cafe","hist","maq"])$(t).hidden=t!==tab;
   for(const b of document.querySelectorAll("nav button"))b.toggleAttribute("aria-current",false),b.dataset.tab===tab&&b.setAttribute("aria-current","page");
   const form=formShown();
   $("form").hidden=!form;$("extract").hidden=!(active||done);$("right").hidden=editing&&!wide.matches;
   $("edit").hidden=!editing;$("editBtn").setAttribute("aria-expanded",editing);$("modeRow").hidden=editing;$("readyBox").hidden=editing||(cleanMode()&&$("dry").checked);
+  $("live").hidden=!active||!live;
   $("start").hidden=active||!form;$("again").hidden=active||form;
   // Parar fica visível em qualquer aba enquanto a máquina trabalha.
   $("acts").hidden=!active&&(tab!=="cafe"||editing);
@@ -632,6 +680,7 @@ function listShots(){
     b.append(t,g);b.onclick=()=>{view=x;hover=-1;layout();$("hist").scrollTop=0};return b}));
 }
 $("back").onclick=()=>{view=null;hover=-1;layout()};
+$("less").onclick=()=>nudge(-1);$("more").onclick=()=>nudge(1);
 $("again").onclick=()=>{done=null;hover=-1;layout();updateTest()};
 $("editBtn").onclick=()=>{editing=!editing;layout()};
 for(const b of document.querySelectorAll("nav button"))b.onclick=()=>{tab=b.dataset.tab;view=null;hover=-1;editing=false;last="";layout()};
@@ -660,7 +709,7 @@ $("save").onclick=async()=>{
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join("\r\n")],{type:"text/plain"}));a.download="registro-bincoo-h3.txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 show("status",[["Bateria","–"],["Temperatura","–"],["Modo","–"]]);
 listRecipes();listShots();layout();updateTest();
-log("INFO","versão 0.10: "+navigator.userAgent);
+log("INFO","versão 0.11: "+navigator.userAgent);
 </script>
 </body>
 </html>
