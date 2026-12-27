@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bincoo H3 em português</title>
 <style>
-:root{--bg:#f3f4f6;--card:#fff;--ink:#16202e;--soft:#5a6676;--line:#dde2e9;--main:#0b4a9e;--ok:#177245;--bad:#b3261e;--log:#f7f8fa}
-@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#1a212b;--ink:#e9edf3;--soft:#a3afbf;--line:#303a47;--main:#6ea8f5;--ok:#63c794;--bad:#ff8f86;--log:#131922}}
+:root{--bg:#f3f4f6;--card:#fff;--ink:#16202e;--soft:#5a6676;--line:#dde2e9;--main:#0b4a9e;--ok:#177245;--bad:#b3261e;--log:#f7f8fa;--press:#8a6200;--temp:#c2410c}
+@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#1a212b;--ink:#e9edf3;--soft:#a3afbf;--line:#303a47;--main:#6ea8f5;--ok:#63c794;--bad:#ff8f86;--log:#131922;--press:#ffc400;--temp:#f43f5e}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
 main{max-width:720px;margin:0 auto;padding:24px 16px 48px}
@@ -31,13 +31,27 @@ dd{margin:0;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums;
 input[type=number],select{font:inherit;font-size:1rem;color:var(--ink);background:var(--log);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px;width:100%}
 input:invalid{border-color:var(--bad)}input:focus-visible,select:focus-visible{outline:3px solid var(--main);outline-offset:1px}
 .check{display:flex;gap:10px;align-items:flex-start}.check input{width:20px;height:20px;margin-top:2px;flex:none}
+[hidden]{display:none!important}
+input[type=text]{font:inherit;font-size:1rem;color:var(--ink);background:var(--log);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px;width:100%}
+input[type=text]:focus-visible{outline:3px solid var(--main);outline-offset:1px}
+details summary{cursor:pointer;min-height:32px;color:var(--soft)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.92rem;color:var(--soft);margin:12px 0 4px}
+.legend b{color:var(--ink);font-variant-numeric:tabular-nums}.legend svg{width:18px;height:8px;margin-right:6px}
+.plot{position:relative;touch-action:pan-y;outline-offset:3px}.plot svg{display:block;width:100%;pointer-events:none}.plot text{font:12px system-ui,sans-serif;fill:var(--soft)}
+.plot:focus-visible{outline:3px solid var(--main)}
+.tip{position:absolute;top:26px;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.8rem;box-shadow:0 4px 14px #0003;white-space:nowrap}.tip b{font-variant-numeric:tabular-nums}
+.pulse{transform-box:fill-box;transform-origin:center;animation:p 1.6s ease-out infinite}@keyframes p{from{transform:scale(1);opacity:.45}to{transform:scale(3);opacity:0}}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none;opacity:0}}
+.shot{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-left:4px solid transparent;border-radius:0;color:var(--ink);font-weight:400;padding:10px 8px}
+.shot[aria-current=true]{border-left-color:var(--press);background:var(--log)}.shot span{flex:1;min-width:0}.shot small{display:block;color:var(--soft)}.shot svg{width:96px;height:32px;flex:none}
+table{border-collapse:collapse;width:100%;font-size:.88rem;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}
 pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding:12px;max-height:260px;overflow:auto;font:13px/1.5 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 0}
 </style>
 </head>
 <body>
 <main>
 <h1>Bincoo H3</h1>
-<p class="soft">Versão 0.6. Fique ao lado da máquina durante o preparo.</p>
+<p class="soft">Versão 0.7. Fique ao lado da máquina durante o preparo.</p>
 
 <section aria-labelledby="h-con">
 <h2 id="h-con">Conexão</h2>
@@ -61,45 +75,69 @@ pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding
 <section aria-labelledby="h-te">
 <h2 id="h-te">Preparar</h2>
 <div class="form">
+<label class="wide">Receita<select id="recipe"></select></label>
+</div>
+<div class="form">
 <label class="wide">Modo<select id="mode"><option value="1">Pressão constante</option><option value="2">Pressão manual</option><option value="3">Personalizado (3 etapas)</option></select></label>
 <label class="wide">Temperatura (°C)<input id="temp" type="number" min="60" max="96" value="92"></label>
 </div>
 <div class="form" id="single">
-<label>Pressão (bar)<input id="bar" type="number" min="1" max="12" value="9"></label><label>Tempo (s)<input id="time" type="number" min="5" max="60" value="35"></label>
+<label>Pressão (bar)<input id="bar" type="number" min="6" max="12" value="9"></label><label>Tempo (s)<input id="time" type="number" min="10" max="60" value="35"></label>
 </div>
 <div class="form" id="stages" hidden>
-<label>Etapa 1: pressão (bar)<input id="p1" type="number" min="1" max="12" value="6"></label><label>Etapa 1: tempo (s)<input id="t1" type="number" min="1" max="60" value="5"></label>
+<label>Etapa 1: pressão (bar)<input id="p1" type="number" min="3" max="12" value="6"></label><label>Etapa 1: tempo (s)<input id="t1" type="number" min="1" max="60" value="5"></label>
 </div>
 <div class="form">
 <label class="wide">Pré-infusão: espera depois de molhar (s)<input id="pre" type="number" min="0" max="10" value="5"></label>
 </div>
 <div class="form" id="stages2" hidden>
-<label>Etapa 2: pressão (bar)<input id="p2" type="number" min="1" max="12" value="9"></label><label>Etapa 2: tempo (s)<input id="t2" type="number" min="1" max="60" value="20"></label>
-<label>Etapa 3: pressão (bar)<input id="p3" type="number" min="1" max="12" value="6"></label><label>Etapa 3: tempo (s)<input id="t3" type="number" min="1" max="60" value="15"></label>
+<label>Etapa 2: pressão (bar)<input id="p2" type="number" min="3" max="12" value="9"></label><label>Etapa 2: tempo (s)<input id="t2" type="number" min="1" max="60" value="20"></label>
+<label>Etapa 3: pressão (bar)<input id="p3" type="number" min="3" max="12" value="6"></label><label>Etapa 3: tempo (s)<input id="t3" type="number" min="1" max="60" value="15"></label>
 </div>
 <p id="total"></p>
+<details id="edit"><summary>Salvar ou editar receita</summary>
+<p id="recipeInfo" class="soft" role="status"></p>
+<div class="form"><label class="wide">Nome da receita<input id="rname" type="text" maxlength="40" autocomplete="off"></label></div>
+<div class="row" style="margin-bottom:12px"><button id="rsave">Salvar alterações</button><button id="rnew">Salvar como nova</button><button class="bad" id="rdel">Apagar receita</button></div>
+</details>
 <p><label class="check"><input type="checkbox" id="heat"> Aquecer a água antes</label></p>
 <p><label class="check"><input type="checkbox" id="ready"> A máquina está montada, com água, e há um copo embaixo</label></p>
+<p id="heatInfo" class="soft"></p>
 <p id="testInfo" class="soft" role="status"></p>
 <div class="row"><button class="main" id="start" disabled>Iniciar</button><button class="bad" id="stop" disabled>Parar</button></div>
 <p class="soft" style="margin:12px 0 0">Se o Bluetooth cair, a máquina continua sozinha: pare pelo botão dela.</p>
 </section>
 
 <section aria-labelledby="h-ex">
-<h2 id="h-ex">Extração em andamento</h2>
+<h2 id="h-ex">Extração</h2>
+<p id="shotTitle" class="soft" role="status"></p>
+<div class="row" id="stopRow" style="margin-bottom:14px" hidden><button class="bad" id="stop2">Parar</button></div>
 <dl id="extract"></dl>
+<div id="charts" hidden>
+<div class="legend" id="legP"></div><div class="plot" id="plotP" tabindex="0" role="img"></div>
+<div class="legend" id="legT"></div><div class="plot" id="plotT" role="img"></div>
+<p id="shotNote" class="soft" style="margin-top:12px"></p>
+<details><summary>Ver números</summary><table><thead><tr><th>Tempo</th><th>Real (bar)</th><th>Ajustada (bar)</th><th>Água (°C)</th></tr></thead><tbody id="nums"></tbody></table></details>
+<div class="row" style="margin-top:12px"><button id="toLive" hidden>Voltar para a atual</button><button class="bad" id="sdel">Apagar esta extração</button></div>
+</div>
 </section>
 
-<section aria-labelledby="h-pa">
-<h2 id="h-pa">Ajustes recebidos da máquina</h2>
+<section aria-labelledby="h-hi">
+<h2 id="h-hi">Extrações anteriores</h2>
+<div id="history"></div>
+<p class="soft" style="margin:12px 0 0">Receitas e extrações ficam só neste aparelho e neste navegador.</p>
+</section>
+
+<section aria-labelledby="h-tec">
+<h2 id="h-tec">Para análise</h2>
+<details><summary>Ajustes recebidos e registro</summary>
+<h3 id="h-pa">Ajustes recebidos da máquina</h3>
 <div id="params" class="soft">Nenhum ajuste recebido ainda.</div>
-</section>
-
-<section aria-labelledby="h-log">
-<h2 id="h-log">Registro para análise</h2>
-<p class="soft">Guarda só as mensagens trocadas com a máquina. Nada é enviado pela internet.</p>
+<h3 id="h-log">Registro</h3>
+<p class="soft">Guarda as mensagens trocadas com a máquina e a identificação do navegador. Nada é enviado pela internet.</p>
 <div class="row"><button id="save">Salvar registro</button><button id="mark">Anotar momento</button></div>
 <pre id="log" tabindex="0" aria-label="Registro"></pre>
+</details>
 </section>
 </main>
 <script>
@@ -113,8 +151,8 @@ const MODES={1:"Pressão constante",2:"Pressão manual",3:"Personalizado",4:"Rec
 const $=id=>document.getElementById(id);
 const hex=a=>Array.from(a,b=>b.toString(16).padStart(2,"0")).join(" ");
 let device=null,writer=null,notifier=null,buf=[],lines=[],waiting=null,spoke=false;
-const params={};
-let alarm=false,idle=false,starting=false,water=10,phase=0,loading=0,synced=false;
+const params={},plan={};
+let alarm=false,idle=false,starting=false,water=10,phase=0,active=false,loading=0,synced=false;
 
 function xor(cmd,data){let x=cmd^data.length;for(const b of data)x^=b;return x&255}
 function frame(cmd,data){return new Uint8Array([0x5A,cmd,data.length,...data,xor(cmd,data),0xAA])}
@@ -146,14 +184,17 @@ function handle(cmd,d){
   log("RECEBI",`cmd ${cmd.toString(16).padStart(2,"0")} | ${hex(d)}`);
   if(d.length===1&&(d[0]===0xDD||d[0]===0xFF)){if(waiting&&waiting.cmd===cmd)waiting.done(d[0]===0xDD);return}
   if(cmd===1&&d.length>=14)show("status",[["Bateria",d[8]+"%"],["Temperatura",d[10]+" °C"],["Modo",mode(d[11])],["Extrações feitas",u32(d,0)],["Situação",d[12]?"Trabalhando":"Parada"],["Carregador",d[9]===2?"Carga completa":d[9]?"Carregando":"Desconectado"],["Agendamento",d[13]?"Ativo":"Nenhum"]]);
-  if(cmd===1&&d.length>=14){idle=d[12]===0;if(idle)phase=0;updateTest();if(idle&&!synced&&!waiting){synced=true;load(d[11])}}
-  else if(cmd===6&&d.length>=13){phase=d[1];show("extract",[["Modo",mode(d[0])],["Pressão real",(d[3]/10).toFixed(1).replace(".",",")+" bar"],["Pressão alvo",d[2]+" bar"],["Temperatura",d[5]+" °C"],["Temperatura alvo",d[4]+" °C"],["Tempo",d[7]+" s"],["Vazão (sem unidade)",d[6]],["Fase",{1:"Extraindo",2:"Concluída"}[d[1]]||`Código ${d[1]}`]])}
+  if(cmd===1&&d.length>=14){idle=d[12]===0;if(idle){phase=0;setActive(false);endShot()}updateTest();if(idle&&!synced&&!waiting){synced=true;if(!recipe())load(d[11])}}
+  else if(cmd===6&&d.length>=13){
+    phase=d[1];setActive(phase!==2);sample(d);
+    show("extract",[["Tempo",d[7]+" s"],["Temperatura",d[5]+" °C"],["Fase",{0:"Aquecendo",1:"Extraindo",2:"Concluída"}[d[1]]||`Código ${d[1]}`],["Modo",mode(d[0])]]);
+  }
   else if(cmd===0xED&&d.length>=7){
     const a=[[0,"Excesso de água"],[1,"Sobrecarga na extração"],[2,"Proteção contra aquecer sem água"],[3,"Temperatura alta demais"],[4,"Falha de componente"],[6,"Bateria fraca"]].filter(([i])=>d[i]===1).map(x=>x[1]);
     alarm=a.length>0;updateTest();$("alarms").textContent=a.length?"Alerta: "+a.join(", "):"";
   }
-  else if(cmd===2&&d.length>=6){fill(d[0],d);params[mode(d[0])]=`pré-infusão ${d[1]}, água ${d[2]}, pressão ${d[3]}, tempo ${d[4]}, temperatura ${d[5]} °C`;showParams()}
-  else if((cmd===3||cmd===4)&&d.length>=8){if(cmd===3)fill(3,d);params[mode(cmd)]=`pré-infusão ${d[0]}, temperatura ${d[1]} °C, etapas: ${[0,1,2].map(i=>`${d[2+2*i]} s a ${d[3+2*i]} bar`).join("; ")}`;showParams()}
+  else if(cmd===2&&d.length>=6){plan[d[0]]=d;fill(d[0],d);params[mode(d[0])]=`pré-infusão ${d[1]}, água ${d[2]}, pressão ${d[3]}, tempo ${d[4]}, temperatura ${d[5]} °C`;showParams()}
+  else if((cmd===3||cmd===4)&&d.length>=8){plan[cmd]=d;if(cmd===3)fill(3,d);params[mode(cmd)]=`pré-infusão ${d[0]}, temperatura ${d[1]} °C, etapas: ${[0,1,2].map(i=>`${d[2+2*i]} s a ${d[3+2*i]} bar`).join("; ")}`;showParams()}
   else if(cmd===0xB0)log("VERSÃO",String.fromCharCode(...d));
 }
 function showParams(){$("params").replaceChildren(...Object.entries(params).map(([k,v])=>{const p=document.createElement("p"),b=document.createElement("strong");b.textContent=k+": ";p.append(b,v);return p}))}
@@ -170,7 +211,7 @@ async function send(cmd,data,ms=3000){
   log("RESULTADO",r===true?"aceito (dd)":r===false?"recusado (ff)":"sem confirmação");
   return r;
 }
-function clean(){writer=notifier=null;buf=[];spoke=false;if(waiting)waiting.done(null);alarm=idle=starting=synced=false;loading=0;updateTest();for(const b of["disconnect","off"])$(b).disabled=true;$("connect").disabled=$("connectAll").disabled=false}
+function clean(){writer=notifier=null;buf=[];spoke=false;if(waiting)waiting.done(null);alarm=idle=starting=synced=false;loading=0;setActive(false);endShot(true);updateTest();for(const b of["disconnect","off"])$(b).disabled=true;$("connect").disabled=$("connectAll").disabled=false}
 async function connect(all){
   if(!navigator.bluetooth){setState("Este navegador não tem acesso ao Bluetooth. No computador, use o Chrome ou o Edge. No iPhone, use o app Bluefy.","bad");return}
   try{
@@ -262,40 +303,43 @@ function updateTest(){
   const three=$("mode").value==="3";$("stages").hidden=$("stages2").hidden=!three;$("single").hidden=three;
   const sum=num("pre")+(three?num("t1")+num("t2")+num("t3"):num("time"));
   $("total").textContent=Number.isNaN(sum)?"":three?`Tempo total: ${sum} s`:`Tempo total: ${sum} s, mais alguns segundos para molhar o café`;
-  $("mode").disabled=!!loading||starting;
-  const why=!writer?"Conecte a máquina.":loading?"Lendo os ajustes da máquina…":starting?"Iniciando…":alarm?"Há um alerta ativo na máquina.":!idle?"Aguardando a máquina ficar livre. Depois de um preparo, leva uns 20 segundos.":!valid()?"Corrija os valores: use números inteiros dentro dos limites.":!$("ready").checked?"Confirme que a máquina está pronta.":"";
+  $("mode").disabled=$("recipe").disabled=!!loading||starting;
+  $("heatInfo").textContent=$("heat").checked?"Só aqueça com água no reservatório.":"Sem aquecer, a temperatura escolhida não é usada.";
+  recipeState();
+  const why=!writer?"Conecte a máquina.":loading?"Lendo os ajustes da máquina…":starting?"Iniciando…":alarm?"Há um alerta ativo na máquina.":!idle?"Aguardando a máquina ficar livre. Depois de um preparo, leva uns 20 segundos.":!valid()?"Corrija os valores: use números inteiros dentro dos limites. A máquina aceita de 6 a 12 bar e de 10 a 60 s nos modos simples, e de 3 a 12 bar por etapa no Personalizado.":three&&sum>60?"O tempo total do Personalizado vai até 60 s. Acima disso, a máquina corta as últimas etapas.":!$("ready").checked?"Confirme que a máquina está pronta.":"";
   $("testInfo").textContent=why||"Pronta para iniciar.";
   $("start").disabled=!!why;$("stop").disabled=!writer;
 }
-for(const id of["temp","pre","bar","time","t1","p1","t2","p2","t3","p3","ready"])$(id).addEventListener("input",updateTest);
-$("mode").onchange=()=>{updateTest();load(Number($("mode").value))};
+for(const id of["temp","pre","bar","time","t1","p1","t2","p2","t3","p3","ready","heat"])$(id).addEventListener("input",updateTest);
+$("mode").onchange=()=>{$("recipe").value="";pick(false);load(Number($("mode").value))};
 let run=0;
 $("start").onclick=async()=>{
-  if(starting||loading||!idle||alarm||!valid())return;
+  if(starting||loading||!idle||alarm||$("start").disabled)return;
   const m=Number($("mode").value),my=++run,heat=$("heat").checked?1:0;
   starting=true;$("ready").checked=false;updateTest();
   let msg="";
   try{
     const set=m===3?await send(CMD.SET_STAGES,[num("pre"),num("temp"),...[1,2,3].flatMap(i=>[num("t"+i),num("p"+i)])]):await send(CMD.SET,[m,num("pre"),water,num("bar"),num("time"),num("temp")]);
+    if(set===true)plan[m]=m===3?[num("pre"),num("temp"),...[1,2,3].flatMap(i=>[num("t"+i),num("p"+i)])]:[m,num("pre"),water,num("bar"),num("time"),num("temp")];
     if(set!==true)msg="A máquina não aceitou os ajustes. Nada foi iniciado.";
     else if(my===run&&!alarm){
-      const ok=await send(CMD.RUN,[m,heat,1]);if(ok===true)phase=1;
+      const ok=await send(CMD.RUN,[m,heat,1]);if(ok===true){phase=1;setActive(true);startedWith=recipe()?.name||""}
       if(my===run)msg=ok===true?"Pedido de início aceito. Acompanhe abaixo.":"A máquina não confirmou o início. Confira nela e use Parar se precisar.";
     }
   }catch(e){log("ERRO",e.message);msg="Falha ao enviar: "+e.message}
   starting=false;updateTest();if(msg)$("testInfo").textContent=msg;
 };
 // Parar passa na frente de qualquer envio e tenta de novo se não houver confirmação.
-$("stop").onclick=async()=>{
-  run++;const m=Number($("mode").value),was=phase===1;let ok=false;
+$("stop").onclick=$("stop2").onclick=async()=>{
+  run++;const m=Number($("mode").value),was=active;let ok=false;
   for(let i=0;i<3&&!ok&&writer;i++){
     if(waiting)waiting.done(null);
     await new Promise(r=>setTimeout(r));
     try{ok=await send(...(i===1?[CMD.BACK,[0]]:[CMD.RUN,[m,0,0]]),1000)===true}catch(e){log("ERRO",e.message)}
   }
-  for(let i=0;i<30&&ok&&was&&phase===1&&writer;i++)await new Promise(r=>setTimeout(r,100));
-  if(ok&&was&&phase===1)ok=false;
-  $("testInfo").textContent=ok?(was?"A máquina informou que parou. Confira se a água cessou.":"Pedido de parada aceito. Não havia extração em andamento."):"A parada não foi confirmada. PARE PELO BOTÃO DA MÁQUINA.";
+  for(let i=0;i<30&&ok&&was&&active&&writer;i++)await new Promise(r=>setTimeout(r,100));
+  if(ok&&was&&active)ok=false;
+  $("shotTitle").textContent=$("testInfo").textContent=ok?(was?"A máquina informou que parou. Confira se a água cessou.":"Pedido de parada aceito. Não havia preparo em andamento."):"A parada não foi confirmada. PARE PELO BOTÃO DA MÁQUINA.";
 };
 let armed=0;
 $("off").onclick=async()=>{
@@ -303,6 +347,169 @@ $("off").onclick=async()=>{
   armed=0;$("off").textContent="Desligar a máquina";
   try{await send(CMD.POWER_OFF,[0])}catch(e){log("ERRO",e.message)}
 };
+// Receitas e histórico, guardados neste navegador.
+function read(k,def){try{return JSON.parse(localStorage.getItem(k))??def}catch{return def}}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){log("ERRO","guardar: "+e.message);return false}}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let recipes=read("h3.recipes",null);
+if(!Array.isArray(recipes)){
+  recipes=[{id:"neapolitan",name:"Neapolitan",mode:3,v:{temp:91,p1:3,t1:8,pre:4,p2:8,t2:20,p3:6,t3:20}},{id:"dual",name:"Dual-Stage",mode:3,v:{temp:91,p1:3,t1:8,pre:4,p2:9,t2:8,p3:6,t3:32}}];
+  store("h3.recipes",recipes);
+}
+const recipe=()=>recipes.find(x=>x.id===$("recipe").value);
+const current=()=>({mode:Number($("mode").value),v:Object.fromEntries(fields().map(id=>[id,num(id)]))});
+const same=(a,b)=>a.mode===b.mode&&Object.keys(b.v).every(k=>a.v[k]===b.v[k]);
+function listRecipes(id=""){
+  $("recipe").replaceChildren(...[{id:"",name:"Ajustes da máquina"},...recipes].map(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.name;return o}));
+  $("recipe").value=id;
+}
+function recipeState(note){
+  const x=recipe(),changed=x&&!same(x,current());
+  $("recipeInfo").textContent=note||(x?changed?`Os valores na tela são diferentes da receita ${x.name}.`:`Receita ${x.name}, sem alterações.`:"Dê um nome para guardar os valores que estão na tela.");
+  $("rsave").disabled=$("rdel").disabled=!x;
+}
+// Escolher uma receita só preenche a tela. Nada é enviado à máquina antes de Iniciar.
+function pick(fillIn=true){
+  const x=recipe();
+  $("rname").value=x?x.name:"";$("ready").checked=false;
+  if(x&&fillIn){$("mode").value=x.mode;for(const[k,v]of Object.entries(x.v))if($(k))val(k,v)}
+  updateTest();
+}
+$("recipe").onchange=()=>{pick();if(!recipe())load(Number($("mode").value))};
+function keep(isNew){
+  const name=$("rname").value.trim(),x=recipe();
+  if(!name)return recipeState("Escreva um nome para a receita.");
+  if($("start").disabled&&!valid())return recipeState("Corrija os valores antes de salvar.");
+  if(recipes.some(y=>y.name.toLowerCase()===name.toLowerCase()&&(isNew||y!==x)))return recipeState("Já existe uma receita com esse nome.");
+  const y={id:isNew?newId():x.id,name,...current()};
+  recipes=isNew?[...recipes,y]:recipes.map(z=>z===x?y:z);
+  const ok=store("h3.recipes",recipes);listRecipes(y.id);updateTest();recipeState(ok?`Receita ${name} salva.`:"O navegador não deixou guardar. A receita some ao fechar a página.");
+}
+$("rsave").onclick=()=>recipe()&&keep(false);
+$("rnew").onclick=()=>keep(true);
+function twice(id,fn){const b=$(id),t=b.textContent;let at=0;b.onclick=()=>{if(Date.now()-at>4000){at=Date.now();b.textContent="Toque de novo para apagar";setTimeout(()=>b.textContent=t,4000);return}at=0;b.textContent=t;fn()}}
+twice("rdel",()=>{const x=recipe();if(!x)return;recipes=recipes.filter(y=>y!==x);store("h3.recipes",recipes);listRecipes();pick();recipeState(`Receita ${x.name} apagada.`)});
+
+// Extrações: cada ponto é [segundos, pressão real, pressão ajustada, temperatura].
+let shots=read("h3.shots",[]),cur=null,view=null,startedWith="",hover=-1;
+if(!Array.isArray(shots))shots=[];
+function setActive(on){active=on;if(!on)startedWith="";$("stopRow").hidden=!on}
+function stagesOf(m,p,pts){
+  if(m>=3&&p?.length>=8){let t=0;return[["Etapa 1",p[2]],["Pré-infusão",p[0]],["Etapa 2",p[4]],["Etapa 3",p[6]]].map(([n,len])=>[n,t,t+=len]).filter(x=>x[2]>x[1])}
+  // Nos modos simples, a pressão ajustada cai a zero durante a espera.
+  const a=pts.findIndex(x=>x[2]===0);if(a<1)return[];
+  const b=pts.findIndex((x,i)=>i>a&&x[2]>0),end=pts[pts.length-1][0];
+  return[["Molhar",0,pts[a][0]],["Pré-infusão",pts[a][0],b<0?end:pts[b][0]],...(b<0?[]:[["Extração",pts[b][0],end]])];
+}
+function sample(d){
+  if(phase===0){$("shotTitle").textContent=`Aquecendo: ${d[5]} de ${d[4]} °C`;return}
+  if(phase===2){endShot();return}
+  if(phase!==1)return;
+  const t=d[7],last=cur&&cur.s[cur.s.length-1];
+  if(last&&t<last[0])endShot();
+  if(!cur){
+    cur={id:newId(),at:Date.now(),mode:d[0],name:startedWith,plan:plan[d[0]]?Array.from(plan[d[0]]):null,tt:d[4],s:[]};
+    startedWith="";view=null;hover=-1;
+  }
+  const pt=[t,d[3]/10,d[2],d[5]];
+  if(cur.s.length&&cur.s[cur.s.length-1][0]===t)cur.s[cur.s.length-1]=pt;else cur.s.push(pt);
+  if(!view)draw();
+}
+function endShot(cut=false){
+  if(!cur)return;
+  const x=cur;cur=null;
+  if(x.s.length>=3){
+    if(cut)x.cut=true;
+    shots=[x,...shots].slice(0,50);
+    if(!store("h3.shots",shots))$("shotNote").textContent="O navegador não deixou guardar esta extração.";
+    if(!view)view=x;
+  }
+  listShots();draw();
+}
+const NS="http://www.w3.org/2000/svg";
+function el(n,a={},text){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(text!=null)e.textContent=text;return e}
+const dec=v=>v.toFixed(1).replace(".",",");
+const path=(pts,x,y,step)=>pts.map((p,i)=>i?(step?`H${x(p[0]).toFixed(1)}V${y(p[1]).toFixed(1)}`:`L${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`):`M${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join("");
+// Visual adaptado do Not Nine Bar, derivado do MetBarista (licença MIT):
+// linhas finas, grade pontilhada, escala à direita, ajuste pontilhado e fases ao fundo.
+function plot(id,o){
+  const box=$(id),W=Math.max(260,box.clientWidth),H=o.h,L=6,R=34,T=o.names?22:8,B=22;
+  const x=t=>L+t/o.tMax*(W-L-R),y=v=>T+(o.hi-v)/(o.hi-o.lo)*(H-T-B),g=el("svg",{viewBox:`0 0 ${W} ${H}`,height:H,"aria-hidden":"true"});
+  o.stages.forEach(([n,a,b],i)=>{
+    const x1=x(Math.min(a,o.tMax)),x2=x(Math.min(b,o.tMax));if(x2<=x1)return;
+    g.append(el("rect",{x:x1,y:T-(o.names?18:0),width:x2-x1,height:H-T-B+(o.names?18:0),fill:"var(--ink)","fill-opacity":i%2?.07:.03}));
+    if(o.names&&x2-x1>n.length*6.6+8)g.append(el("text",{x:x1+4,y:T-6},n));
+  });
+  for(const v of o.ticks){g.append(el("line",{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:"var(--ink)","stroke-opacity":.18,"stroke-dasharray":"1 5"}),el("text",{x:W-R+7,y:y(v)+4},v+(o.deg?"°":"")))}
+  const gap=o.tMax>40?10:o.tMax>15?5:2;
+  for(let t=0;t<=o.tMax;t+=gap)g.append(el("text",{x:x(t),y:H-6,"text-anchor":t?"middle":"start"},t+"s"));
+  for(const l of o.lines){
+    if(l.pts.length>1)g.append(el("path",{d:path(l.pts,x,y,l.step),fill:"none",stroke:l.color,"stroke-width":l.dash?1.5:2,"stroke-linejoin":"round",...(l.dash?{"stroke-dasharray":"2 4","stroke-opacity":.8}:{})}));
+    const e=l.pts[l.pts.length-1];
+    if(e&&!l.dash){if(o.live)g.append(el("circle",{cx:x(e[0]),cy:y(e[1]),r:4,fill:l.color,class:"pulse"}));g.append(el("circle",{cx:x(e[0]),cy:y(e[1]),r:4,fill:l.color,stroke:"var(--card)","stroke-width":2}))}
+  }
+  if(o.at)g.append(el("line",{x1:x(o.at[0]),x2:x(o.at[0]),y1:T,y2:H-B,stroke:"var(--ink)","stroke-opacity":.45}));
+  box.replaceChildren(g);
+  if(o.at&&o.tip){
+    const t=document.createElement("div");t.className="tip";
+    o.tip.forEach(([k,v])=>{const p=document.createElement("div"),b=document.createElement("b");b.textContent=v;p.append(b," "+k);t.append(p)});
+    box.append(t);const px=x(o.at[0])/W*box.clientWidth;t.style.left=Math.max(0,px>box.clientWidth/2?px-t.offsetWidth-10:px+10)+"px";
+  }
+  box.dataset.l=L/W;box.dataset.r=(W-R)/W;box.dataset.t=o.tMax;
+}
+function legend(id,items){
+  $(id).replaceChildren(...items.map(([name,value,color,dash])=>{
+    const s=document.createElement("span"),k=el("svg",{viewBox:"0 0 18 8","aria-hidden":"true"}),b=document.createElement("b");
+    k.append(el("line",{x1:0,x2:18,y1:4,y2:4,stroke:color,"stroke-width":2,...(dash?{"stroke-dasharray":"2 4"}:{})}));b.textContent=value;s.append(k,name+" ",b);return s}));
+}
+const when=t=>new Date(t).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+const shotName=x=>x.name||mode(x.mode);
+function draw(){
+  const x=view||cur,live=x&&x===cur;
+  $("charts").hidden=!x;$("toLive").hidden=!(view&&cur);$("sdel").hidden=!!live;
+  if(!x){$("shotTitle").textContent="O gráfico aparece aqui quando a máquina começar a extrair.";return}
+  const s=x.s,end=s[s.length-1],at=s[hover]||null,shown=at||end;
+  const planned=x.plan?(x.mode>=3?x.plan[0]+x.plan[2]+x.plan[4]+x.plan[6]:x.plan[1]+x.plan[4]):0;
+  const tMax=Math.max(10,end[0],live?planned:0),stages=stagesOf(x.mode,x.plan,s);
+  $("shotTitle").textContent=live?`Ao vivo: ${shotName(x)}`:`${shotName(x)}, ${when(x.at)}, ${end[0]} s${x.cut?", conexão perdida antes do fim":""}`;
+  const max=Math.max(...s.map(p=>p[1])),hi=Math.max(12,Math.ceil(max/2)*2),temps=[...s.map(p=>p[3]),x.tt];
+  legend("legP",[["Pressão real",dec(shown[1])+" bar","var(--press)"],["Ajustada",shown[2]+" bar","var(--press)",true]]);
+  plot("plotP",{h:240,lo:0,hi,ticks:Array.from({length:hi/2+1},(_,i)=>i*2),tMax,stages,names:true,live,at,
+    lines:[{pts:s.map(p=>[p[0],p[2]]),color:"var(--press)",dash:true,step:true},{pts:s.map(p=>[p[0],p[1]]),color:"var(--press)"}],
+    tip:at&&[["",at[0]+" s"],["real",dec(at[1])+" bar"],["ajustada",at[2]+" bar"],["água",at[3]+" °C"]]});
+  const lo=Math.floor((Math.min(...temps)-2)/5)*5,top=Math.ceil((Math.max(...temps)+2)/5)*5,st=top-lo>40?20:top-lo>15?10:5,tk=[];
+  for(let v=Math.ceil(lo/st)*st;v<=top;v+=st)tk.push(v);
+  legend("legT",[["Temperatura da água",shown[3]+" °C","var(--temp)"],["Escolhida",x.tt+" °C","var(--temp)",true]]);
+  plot("plotT",{h:130,lo,hi:top,ticks:tk,deg:true,tMax,stages,live,at,lines:[{pts:[[0,x.tt],[tMax,x.tt]],color:"var(--temp)",dash:true},{pts:s.map(p=>[p[0],p[3]]),color:"var(--temp)"}]});
+  $("plotP").setAttribute("aria-label",`Pressão ao longo de ${end[0]} segundos, máxima de ${dec(max)} bar. Use as setas para ver cada segundo.`);
+  $("plotT").setAttribute("aria-label",`Temperatura da água, de ${s[0][3]} a ${end[3]} °C.`);
+  $("shotNote").textContent=!live&&max===0?"A máquina informou 0 bar o tempo todo. Foi assim nos testes só com água, sem café.":"";
+  $("nums").replaceChildren(...s.map(p=>{const tr=document.createElement("tr");[p[0]+" s",dec(p[1]),p[2],p[3]].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td)});return tr}));
+}
+function listShots(){
+  if(!shots.length){$("history").textContent="Nenhuma extração guardada ainda.";return}
+  $("history").replaceChildren(...shots.map(x=>{
+    const b=document.createElement("button"),t=document.createElement("span"),m=document.createElement("small"),end=x.s[x.s.length-1][0],max=Math.max(...x.s.map(p=>p[1]));
+    b.className="shot";b.setAttribute("aria-current",x===view);t.textContent=shotName(x);m.textContent=`${when(x.at)} · ${end} s · máx. ${dec(max)} bar`;t.append(m);
+    const g=el("svg",{viewBox:"0 0 96 32","aria-hidden":"true"}),X=v=>v/Math.max(1,end)*96,Y=v=>30-v/12*28;
+    g.append(el("path",{d:path(x.s.map(p=>[p[0],p[2]]),X,Y,true),fill:"none",stroke:"var(--press)","stroke-dasharray":"2 3","stroke-opacity":.8}),el("path",{d:path(x.s.map(p=>[p[0],p[1]]),X,Y),fill:"none",stroke:"var(--press)","stroke-width":2}));
+    b.append(t,g);b.onclick=()=>{view=x;hover=-1;listShots();draw();$("h-ex").scrollIntoView({block:"start"})};return b}));
+}
+$("toLive").onclick=()=>{view=null;hover=-1;listShots();draw()};
+twice("sdel",()=>{if(!view)return;shots=shots.filter(x=>x!==view);store("h3.shots",shots);view=cur?null:shots[0]||null;hover=-1;listShots();draw()});
+for(const id of["plotP","plotT"]){
+  const b=$(id),move=e=>{
+    const x=view||cur;if(!x)return;
+    const q=b.getBoundingClientRect(),l=+b.dataset.l,t=((e.clientX-q.left)/q.width-l)/(b.dataset.r-l)*b.dataset.t;
+    let n=0;x.s.forEach((p,i)=>{if(Math.abs(p[0]-t)<Math.abs(x.s[n][0]-t))n=i});
+    if(n!==hover){hover=n;draw()}
+  };
+  b.addEventListener("pointermove",move);b.addEventListener("pointerdown",move);
+  b.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"){hover=-1;draw()}});
+}
+$("plotP").onkeydown=e=>{const x=view||cur,k={ArrowLeft:-1,ArrowRight:1}[e.key];if(!x||!k)return;e.preventDefault();hover=Math.max(0,Math.min(x.s.length-1,hover+k));draw()};
+document.addEventListener("pointerdown",e=>{if(hover>=0&&!e.target.closest(".plot")){hover=-1;draw()}});
+let wide=innerWidth;addEventListener("resize",()=>{if(innerWidth!==wide){wide=innerWidth;draw()}});
 let marks=0;
 $("mark").onclick=()=>log("MARCA","momento "+(++marks));
 $("save").onclick=async()=>{
@@ -310,9 +517,10 @@ $("save").onclick=async()=>{
   if(/iPhone|iPad/.test(navigator.userAgent)&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]})}catch(e){log("ERRO",e.message)}return}
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join("\r\n")],{type:"text/plain"}));a.download="registro-bincoo-h3.txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 show("status",[["Bateria","–"],["Temperatura","–"],["Modo","–"]]);
-show("extract",[["Pressão real","–"],["Temperatura","–"],["Tempo","–"]]);
+listRecipes();
+view=shots[0]||null;listShots();draw();
 updateTest();
-log("INFO","versão 0.6: "+navigator.userAgent);
+log("INFO","versão 0.7: "+navigator.userAgent);
 </script>
 </body>
 </html>
