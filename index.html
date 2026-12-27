@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bincoo H3 em português</title>
 <style>
-:root{--bg:#f3f4f6;--card:#fff;--ink:#16202e;--soft:#5a6676;--line:#dde2e9;--main:#0b4a9e;--ok:#177245;--bad:#b3261e;--log:#f7f8fa;--press:#8a6200;--temp:#c2410c}
-@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#1a212b;--ink:#e9edf3;--soft:#a3afbf;--line:#303a47;--main:#6ea8f5;--ok:#63c794;--bad:#ff8f86;--log:#131922;--press:#ffc400;--temp:#f43f5e}}
+:root{--bg:#f3f4f6;--card:#fff;--ink:#16202e;--soft:#5a6676;--line:#dde2e9;--main:#0b4a9e;--ok:#177245;--bad:#b3261e;--log:#f7f8fa;--press:#8a6200;--temp:#c2410c;--peso:#1d4ed8}
+@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#1a212b;--ink:#e9edf3;--soft:#a3afbf;--line:#303a47;--main:#6ea8f5;--ok:#63c794;--bad:#ff8f86;--log:#131922;--press:#ffc400;--temp:#f43f5e;--peso:#38bdf8}}
 *{box-sizing:border-box}:root{color-scheme:light dark}
 html,body{height:100%}
 /* O app ocupa exatamente a tela: só as áreas internas rolam, se preciso. */
@@ -53,7 +53,14 @@ input[type=number]{appearance:textfield;-moz-appearance:textfield}input::-webkit
 @media(max-height:560px){header{min-height:46px;padding-block:3px}#form{gap:5px}#cafe{gap:4px}.check,.line{min-height:36px}#form input[type=number],#form select{min-height:38px}#acts{padding-block:4px}#acts button{min-height:44px}nav button{min-height:42px}}
 @media(min-width:760px) and (min-height:480px){#cafe{flex-direction:row;gap:24px;padding-top:10px}#form{flex:0 0 370px;align-content:start;gap:14px}#edit{order:9}}
 dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:0}
-#extract{grid-template-columns:repeat(3,1fr);gap:8px}#extract dd{font-size:1.3rem;line-height:1.2}
+#extract{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}#extract dd{font-size:1.3rem;line-height:1.2}#extract.four dd{font-size:1.08rem;overflow-wrap:normal;white-space:nowrap}
+#scaleBtn{padding:4px 10px;min-width:84px;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.15}#scaleBtn small{display:block;font-weight:400;font-size:.72rem}
+/* Perfil: uma coluna por etapa, com a mesma largura. */
+#grid.free{grid-template:"hw water h0 pre"/auto 1fr auto 1fr}#grid.free span{text-align:right}
+#pts{display:grid;gap:4px;align-items:center;font-size:.82rem;color:var(--soft)}#pts input{text-align:center;padding:4px 2px;min-width:0}#pts button{min-height:36px;padding:0;font-size:.76rem;min-width:0}
+#ptsRow{gap:8px}#ptsRow button{flex:1;padding:6px;min-height:40px;font-size:.88rem}
+#heatRow{flex-wrap:wrap;gap:0 14px;justify-content:space-between}
+@media(max-height:759px){.free #form,.free #edit{gap:6px}}
 dt{color:var(--soft);font-size:.86rem}
 dd{margin:0;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #state.ok{color:var(--ok)}#state.bad{color:var(--bad)}
@@ -80,8 +87,9 @@ pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding
 </head>
 <body>
 <header>
-<div><h1>Bincoo H3 <small>v0.11</small></h1><p id="state" role="status">Desconectada</p></div>
+<div><h1>Bincoo H3 <small>v0.12</small></h1><p id="state" role="status">Desconectada</p></div>
 <span id="batt" hidden></span>
+<button id="scaleBtn" hidden>Balança</button>
 <button class="main" id="connect">Conectar</button>
 </header>
 <p id="alarms" role="alert"></p>
@@ -89,7 +97,7 @@ pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding
 <main class="panel" id="cafe">
 <div id="form">
 <div class="two" id="modeRow">
-<label>Modo<select id="mode"><option value="1">Pressão constante</option><option value="2">Pressão manual</option><option value="3">Personalizado</option><option value="5">Limpeza</option></select></label>
+<label>Modo<select id="mode"><option value="1">Pressão constante</option><option value="2">Pressão manual</option><option value="3">Personalizado</option><option value="6">Perfil livre</option><option value="5">Limpeza</option></select></label>
 <label id="recipeBox">Receita deste modo<select id="recipe"></select></label>
 </div>
 <div id="clean" hidden>
@@ -99,7 +107,7 @@ pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding
 </div>
 <div id="grid" class="one">
 <span data-m="3" style="grid-area:h1">Etapa 1</span><span data-m="3" style="grid-area:h0">Pré-infusão</span><span data-m="1" style="grid-area:hw">Molhar (ml)</span><span data-m="1" style="grid-area:h0">Espera (s)</span><span data-m="3" style="grid-area:h2">Etapa 2</span><span data-m="3" style="grid-area:h3">Etapa 3</span>
-<span data-m="1" id="barLabel" style="grid-area:hb">Pressão (bar)</span><span data-m="1" style="grid-area:ht">Tempo (s)</span>
+<span data-m="1" id="barLabel" style="grid-area:hb">Pressão (bar)</span><span data-m="1" id="timeLabel" style="grid-area:ht">Tempo (s)</span>
 <span data-m="3" style="grid-area:lb">bar</span><span data-m="3" style="grid-area:ls">s</span>
 <input data-m="3" id="p1" type="number" inputmode="numeric" aria-label="Etapa 1: pressão em bar" min="3" max="12" value="6" style="grid-area:p1"><input data-m="3" id="t1" type="number" inputmode="numeric" aria-label="Etapa 1: tempo em segundos" min="1" max="60" value="5" style="grid-area:t1">
 <input data-m="1" id="water" type="number" inputmode="numeric" aria-label="Pré-infusão: água para molhar o café, em ml" min="0" max="10" value="10" style="grid-area:water">
@@ -108,13 +116,16 @@ pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding
 <input data-m="3" id="p2" type="number" inputmode="numeric" aria-label="Etapa 2: pressão em bar" min="3" max="12" value="9" style="grid-area:p2"><input data-m="3" id="t2" type="number" inputmode="numeric" aria-label="Etapa 2: tempo em segundos" min="1" max="60" value="20" style="grid-area:t2">
 <input data-m="3" id="p3" type="number" inputmode="numeric" aria-label="Etapa 3: pressão em bar" min="3" max="12" value="6" style="grid-area:p3"><input data-m="3" id="t3" type="number" inputmode="numeric" aria-label="Etapa 3: tempo em segundos" min="1" max="60" value="15" style="grid-area:t3">
 </div>
+<div id="pts" hidden></div>
+<div class="line" id="ptsRow" hidden><button id="ptDel">Tirar etapa</button><button id="ptAdd">Mais uma etapa</button></div>
 <div class="line" id="totalRow" style="justify-content:space-between"><p id="total"></p><button id="editBtn" aria-expanded="false" aria-controls="edit" style="white-space:nowrap">Editar receita</button></div>
 <div id="edit" hidden>
 <p id="recipeInfo" class="soft" role="status"></p>
 <label class="name">Nome<input id="rname" type="text" maxlength="40" autocomplete="off"></label>
 <div class="row"><button id="rsave">Salvar</button><button id="rnew">Criar nova</button><button class="bad" id="rdel">Apagar</button></div>
 </div>
-<div class="line" id="heatRow"><label class="check"><input type="checkbox" id="heat"> Aquecer a água até</label><span class="line" id="tempBox"><input id="temp" type="number" inputmode="numeric" aria-label="Temperatura em graus" min="60" max="96" value="92"> °C</span></div>
+<div class="line" id="heatRow"><span class="line"><label class="check"><input type="checkbox" id="heat"> <span id="heatText">Aquecer a água até</span></label><span class="line" id="tempBox"><input id="temp" type="number" inputmode="numeric" aria-label="Temperatura em graus" min="60" max="96" value="92"> °C</span></span>
+<span class="line" id="stopBox" hidden><label class="check"><input type="checkbox" id="byWeight"> Parar em</label><span class="line"><input id="grams" type="number" inputmode="decimal" aria-label="Peso para parar, em gramas" min="5" max="150" step="0.1" value="36"> g</span></span></div>
 <label class="check" id="readyBox"><input type="checkbox" id="ready"> <span id="readyText">Tem água na máquina e copo embaixo</span></label>
 </div>
 <div id="right">
@@ -123,6 +134,7 @@ pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding
 <div id="live" hidden><button id="less" aria-label="Diminuir a pressão">−</button><p role="status"><b id="goal"></b><span id="liveInfo"></span></p><button id="more" aria-label="Aumentar a pressão">+</button></div>
 <div id="slot"><div id="charts" hidden>
 <div class="legend" id="legP"></div><div class="plot" id="plotP" tabindex="0" role="img"></div>
+<div class="legend" id="legW" hidden></div><div class="plot" id="plotW" role="img" hidden></div>
 <div class="legend" id="legT"></div><div class="plot" id="plotT" role="img"></div>
 </div></div>
 </div>
@@ -139,7 +151,7 @@ pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding
 <p id="histTitle" style="margin:8px 0 0"></p>
 <div id="slotH"></div>
 <p id="shotNote" class="soft" style="margin:6px 0"></p>
-<details><summary>Ver números</summary><table><thead><tr><th>Tempo</th><th>Real (bar)</th><th>Ajustada (bar)</th><th>Água (°C)</th></tr></thead><tbody id="nums"></tbody></table></details>
+<details><summary>Ver números</summary><table><thead><tr><th>Tempo</th><th>Real (bar)</th><th>Ajustada (bar)</th><th>Água (°C)</th><th>Peso (g)</th></tr></thead><tbody id="nums"></tbody></table></details>
 </section>
 </div>
 
@@ -149,6 +161,12 @@ pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding
 <dl id="status"></dl>
 <div class="row" style="margin-top:14px"><button id="connectAll">Minha máquina não aparece</button><button id="disconnect" disabled>Desconectar</button><button class="bad" id="off" disabled>Desligar a máquina</button></div>
 <p class="soft" style="margin:12px 0 0">Fique ao lado da máquina durante o preparo. Se o Bluetooth cair, ela continua sozinha: pare pelo botão dela.</p>
+</section>
+<section class="card" aria-labelledby="h-sc">
+<h2 id="h-sc">Balança</h2>
+<p id="scaleState" role="status">Desconectada. Feito para a Timemore Basic 3 Link.</p>
+<div class="row"><button id="scaleOn">Conectar balança</button><button id="scaleAll">Minha balança não aparece</button><button id="scaleTare" disabled>Zerar</button><button id="scaleOff" disabled>Desconectar balança</button></div>
+<p class="soft" style="margin:12px 0 0">Só o copo deve ficar sobre a balança, sem encostar na máquina. O app zera o peso quando a água começa a passar.</p>
 </section>
 <section class="card" aria-labelledby="h-tec">
 <h2 id="h-tec">Para análise</h2>
@@ -175,7 +193,7 @@ const u16=x=>`0000${x}-0000-1000-8000-00805f9b34fb`;
 const SERVICES=["fff0","ffe0","ae00","ae30","ae10"].map(u16);
 const WRITE=["fff2","ffe1","ae10"].map(u16), NOTIFY=["fff1","ffe2","ae02"].map(u16);
 const CMD={SELECT:0x00,SET:0x02,SET_STAGES:0x03,RUN:0x07,BACK:0x08,VERSION:0xB0,POWER_OFF:0x0A};
-const MODES={1:"Pressão constante",2:"Pressão manual",3:"Personalizado",4:"Receita pronta",5:"Limpeza"};
+const MODES={1:"Pressão constante",2:"Pressão manual",3:"Personalizado",4:"Receita pronta",5:"Limpeza",6:"Perfil livre"};
 const $=id=>document.getElementById(id);
 const hex=a=>Array.from(a,b=>b.toString(16).padStart(2,"0")).join(" ");
 let device=null,writer=null,notifier=null,buf=[],lines=[],waiting=null,spoke=false;
@@ -214,15 +232,17 @@ function handle(cmd,d){
   if(d.length===1&&(d[0]===0xDD||d[0]===0xFF)){if(waiting&&waiting.cmd===cmd)waiting.done(d[0]===0xDD);return}
   if(cmd===1&&d.length>=14)battery(d[8]);else if(cmd===6&&d.length>=13)battery(d[10]);
   if(cmd===1&&d.length>=14)show("status",[["Bateria",d[8]+"%"],["Temperatura",d[10]+" °C"],["Modo",mode(d[11])],["Extrações feitas",u32(d,0)],["Situação",d[12]?"Trabalhando":"Parada"],["Carregador",d[9]===2?"Carga completa":d[9]?"Carregando":"Desconectado"],["Agendamento",d[13]?"Ativo":"Nenhum"]]);
-  if(cmd===1&&d.length>=14){idle=d[12]===0;if(idle){phase=0;setActive(false);endShot()}updateTest();if(idle&&!synced&&!waiting){synced=true;if(!recipe()&&!cleanMode())load(d[11])}if(idle&&!waiting)restore()}
+  if(cmd===1&&d.length>=14){idle=d[12]===0;if(idle){phase=0;if(prog&&Date.now()-prog.at>3000)prog=null;setActive(false);endShot()}updateTest();if(idle&&!synced&&!waiting){synced=true;if(!recipe()&&!cleanMode()&&!freeMode())load(d[11])}if(idle&&!waiting)restore()}
   else if(cmd===6&&d.length>=13){
-    phase=d[1];setActive(phase!==2);isClean(d)?cleanStep(d):sample(d);liveStep(d);
-    if(!isClean(d))show("extract",[["Tempo",d[7]+" s"],["Água",d[5]+" °C"],["Fase",{0:"Aquecendo",1:"Extraindo",2:"Concluída"}[d[1]]||`Código ${d[1]}`]]);
+    phase=d[1];setActive(phase!==2);if(!isClean(d))liveStep(d);isClean(d)?cleanStep(d):sample(d);if(isClean(d))liveStep(d);
+    $("extract").className=!isClean(d)&&weighing()?"four":"";
+    if(!isClean(d))show("extract",[["Tempo",d[7]+" s"],["Água",d[5]+" °C"],["Fase",{0:"Aquecendo",1:"Extraindo",2:"Concluída"}[d[1]]||`Código ${d[1]}`],...(weighing()?[["Peso",dec(sc.g)+" g"]]:[])]);
   }
   else if(cmd===0xED&&d.length>=7){
     const a=[[0,"Falta de água ou de pressão no começo"],[1,"Sobrecarga na extração"],[2,"Proteção contra aquecer sem água"],[3,"Temperatura alta demais"],[4,"Falha de componente"],[6,"Bateria fraca"]].filter(([i])=>d[i]===1).map(x=>x[1]);
     alarm=a.length>0;updateTest();$("alarms").textContent=a.length?"Alerta: "+a.join(", "):"";
   }
+  else if(cmd===2&&d.length>=6&&active&&live?.main&&d[0]===2)log("INFO","ajuste ao vivo repetido pela máquina");
   else if(cmd===2&&d.length>=6){plan[d[0]]=d;fill(d[0],d);params[mode(d[0])]=`molhar ${d[2]} ml, espera ${d[1]} s, pressão ${d[3]} bar, tempo ${d[4]} s, temperatura ${d[5]} °C`;showParams()}
   else if((cmd===3||cmd===4)&&d.length>=8){plan[cmd]=d;if(cmd===3)fill(3,d);params[mode(cmd)]=`pré-infusão ${d[0]}, temperatura ${d[1]} °C, etapas: ${[0,1,2].map(i=>`${d[2+2*i]} s a ${d[3+2*i]} bar`).join("; ")}`;showParams()}
   else if(cmd===0xB0)log("VERSÃO",String.fromCharCode(...d));
@@ -241,21 +261,26 @@ async function send(cmd,data,ms=3000){
   log("RESULTADO",r===true?"aceito (dd)":r===false?"recusado (ff)":"sem confirmação");
   return r;
 }
-function drop(){writer=notifier=null;buf=[];spoke=false;if(waiting)waiting.done(null);alarm=idle=starting=synced=false;loading=0;setActive(false);live=null;cleaning=false;cleanEnd=0;endShot(true);updateTest();for(const b of["disconnect","off"])$(b).disabled=true;$("connect").disabled=$("connectAll").disabled=false;$("connect").hidden=false;$("batt").hidden=true}
-async function connect(all){
+function drop(){writer=notifier=null;buf=[];spoke=false;if(waiting)waiting.done(null);alarm=idle=starting=synced=false;loading=0;setActive(false);live=null;cleaning=false;cleanEnd=0;endShot(true);updateTest();for(const b of["disconnect","off"])$(b).disabled=true;$("connect").disabled=$("connectAll").disabled=false;$("connect").hidden=false;$("batt").hidden=true;drawScale()}
+// Com um preparo em andamento, tenta voltar sozinho para a mesma máquina.
+let leaving=false;
+async function connect(all,again=false){
   if(!navigator.bluetooth){setState("Este navegador não tem acesso ao Bluetooth. No computador, use o Chrome ou o Edge. No iPhone, use o app Bluefy.","bad");return}
-  try{
+  leaving=false;
+  if(!again)try{
     device=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:SERVICES}:{filters:["BC-","bc-","Bc-"].map(namePrefix=>({namePrefix})),optionalServices:SERVICES});
   }catch(e){setState(e.name==="NotFoundError"?"Nenhuma máquina escolhida. Se ela não apareceu na lista, veja a aba Máquina.":"Erro ao procurar: "+e.message,e.name==="NotFoundError"?"":"bad");log("ERRO",e.name+": "+e.message);return}
   $("connect").disabled=$("connectAll").disabled=true;
-  setState("Conectando a "+(device.name||"aparelho sem nome")+"…");
+  const LOST="Conexão perdida. Se precisar parar, use o botão da máquina.";
+  setState(again?LOST+" Tentando voltar…":"Conectando a "+(device.name||"aparelho sem nome")+"…",again?"bad":"");
   let ready=false,problem="",drops=0;
   if(seen!==device){
     seen=device;
     device.addEventListener("gattserverdisconnected",()=>{log("INFO","desconectada");onDrop()});
   }
-  onDrop=()=>{if(ready){const was=active;drop();was?setState("Conexão perdida. Se ainda sair água, pare pelo botão da máquina.","bad"):setState("Desconectada. Toque em Conectar para voltar.")}else drops++};
-  for(let n=1;n<=3&&!ready;n++){
+  onDrop=()=>{if(ready){const was=active;drop();was&&!leaving?(setState("Conexão perdida. Se precisar parar, use o botão da máquina.","bad"),setTimeout(()=>{if(!writer&&!leaving&&!$("connect").disabled)connect(false,true)},500)):setState("Desconectada. Toque em Conectar para voltar.")}else drops++};
+  const tries=again?6:3;
+  for(let n=1;n<=tries&&!ready;n++){
     const before=drops;
     try{
       log("INFO",`tentativa ${n}`);
@@ -267,12 +292,12 @@ async function connect(all){
       problem=e.message||String(e);log("ERRO",`${step}: ${e.name||""} ${problem}`);
       try{device.gatt.disconnect()}catch{}
       drop();$("connect").disabled=$("connectAll").disabled=true;
-      if(n<3){setState(`Tentando de novo (${n+1} de 3)…`);await new Promise(r=>setTimeout(r,1000))}
+      if(n<tries){if(!again)setState(`Tentando de novo (${n+1} de 3)…`);await new Promise(r=>setTimeout(r,1000))}
     }
   }
-  if(!ready){drop();setState(`Não foi possível conectar. Parou em: ${step}. ${problem}`,"bad");return}
+  if(!ready){drop();setState(again?LOST:`Não foi possível conectar. Parou em: ${step}. ${problem}`,"bad");return}
   setState("Conectada: "+(device.name||"H3"),"ok");
-  $("disconnect").disabled=false;$("connect").hidden=true;updateTest();
+  $("disconnect").disabled=false;$("connect").hidden=true;drawScale();updateTest();
   // Falhar aqui não derruba a conexão.
   try{await send(CMD.VERSION,[0])}catch(e){log("ERRO","versão: "+e.message)}
 }
@@ -306,7 +331,7 @@ async function open(g){
 }
 $("connect").onclick=()=>connect(false);
 $("connectAll").onclick=()=>connect(true);
-$("disconnect").onclick=()=>device&&device.gatt.disconnect();
+$("disconnect").onclick=()=>{leaving=true;device&&device.gatt.disconnect()};
 const num=id=>$(id).valueAsNumber,val=(id,v)=>{$(id).value=v};
 // Escolhe o modo na máquina, que responde com os ajustes salvos nela. Não inicia nada.
 async function load(m){
@@ -322,34 +347,62 @@ function fill(m,d){
   if(starting||cleaning||undo)return;
   if(loading&&loading!==m)return;
   loading=0;unread=false;
+  if(m===2&&freeMode())return updateTest();
   if(Number($("mode").value)!==m){$("mode").value=m;listRecipes();$("rname").value=""}
   if(m===3){val("pre",d[0]);val("temp",d[1]);[1,2,3].forEach(i=>{val("t"+i,d[2*i]);val("p"+i,d[2*i+1])})}
   else{val("pre",d[1]);val("water",d[2]);val("bar",d[3]);val("time",d[4]);val("temp",d[5])}
   updateTest();
 }
 const cleanMode=()=>$("mode").value==="5";
-const fields=()=>cleanMode()?[]:["temp","pre",...($("mode").value==="3"?["t1","p1","t2","p2","t3","p3"]:["water","bar","time"])];
+const freeMode=()=>$("mode").value==="6";
+// O perfil livre roda sobre o modo Pressão manual da máquina.
+const machineMode=()=>freeMode()?2:Number($("mode").value);
+const MAX_STAGES=6;
+let steps=[];
+// Cada etapa: pressão no fim dela, duração e se chega lá em rampa ou direto.
+function drawStages(list){
+  if(list)steps=list.map(x=>({...x}));
+  const box=$("pts"),lab=t=>{const e=document.createElement("span");e.textContent=t;return e};
+  box.style.gridTemplateColumns=`22px repeat(${steps.length},minmax(0,1fr))`;
+  const inp=(id,name,i,min,max,k)=>{const e=document.createElement("input");Object.assign(e,{id:id+i,type:"number",inputMode:"numeric",min,max,value:steps[i][k]});e.setAttribute("aria-label",`Etapa ${i+1}: ${name}`);e.oninput=()=>{steps[i][k]=e.valueAsNumber;done=null;layout();updateTest()};return e};
+  box.replaceChildren(lab("bar"),...steps.map((_,i)=>inp("b","pressão em bar",i,3,12,"b")),lab("s"),...steps.map((_,i)=>inp("s","tempo em segundos",i,1,60,"s")),lab(""),...steps.map((x,i)=>{
+    const e=document.createElement("button");e.textContent=x.r?"Rampa":"Direto";e.setAttribute("aria-label",`Etapa ${i+1}: ${x.r?"rampa até a pressão":"direto para a pressão"}. Toque para trocar.`);
+    e.onclick=()=>{x.r=x.r?0:1;done=null;drawStages();layout();updateTest();$("pts").children[2*steps.length+3+i].focus()};return e}));
+  $("ptDel").disabled=steps.length<2;$("ptAdd").disabled=steps.length>=MAX_STAGES;
+}
+$("ptAdd").onclick=()=>{const x=steps[steps.length-1];drawStages([...steps,{b:x.b||6,s:5,r:0}]);done=null;layout();updateTest()};
+$("ptDel").onclick=()=>{drawStages(steps.slice(0,-1));done=null;layout();updateTest()};
+const stageSum=list=>list.reduce((a,x)=>a+x.s,0);
+function stageAt(list,t){let i=0;while(i<list.length-1&&t>=list[i].s){t-=list[i].s;i++}return[i,t]}
+// Pressão do perfil no segundo t. A rampa anda em bar inteiro, o menor passo que a máquina aceita.
+function targetAt(list,t){
+  const[i,u]=stageAt(list,t),x=list[i],from=i?list[i-1].b:LIVE_MIN;
+  return x.r?Math.round(from+(x.b-from)*Math.min(1,(u+1)/x.s)):x.b;
+}
+const fields=()=>cleanMode()?[]:freeMode()?["temp","pre","water",...steps.flatMap((_,i)=>["b"+i,"s"+i])]:["temp","pre",...($("mode").value==="3"?["t1","p1","t2","p2","t3","p3"]:["water","bar","time"])];
 // A máquina corrige sozinha valores fora dos limites. O app só envia inteiros dentro deles.
-const valid=()=>fields().every(id=>$(id).checkValidity()&&Number.isInteger(num(id)));
+const valid=()=>fields().every(id=>$(id).checkValidity()&&Number.isInteger(num(id)))&&!(weighing()&&$("byWeight").checked&&!$("grams").checkValidity());
 function updateTest(){
-  const clean=cleanMode(),dry=clean&&$("dry").checked,three=$("mode").value==="3";
-  $("clean").hidden=!clean;for(const id of["recipeBox","grid","totalRow","heatRow"])$(id).hidden=clean;
+  const clean=cleanMode(),dry=clean&&$("dry").checked,three=$("mode").value==="3",free=freeMode(),open=!free||editing||tall.matches;document.body.classList.toggle("free",free);
+  $("clean").hidden=!clean;for(const id of["recipeBox","totalRow","heatRow"])$(id).hidden=clean;$("grid").hidden=clean||!open;$("pts").hidden=$("ptsRow").hidden=!free||!open;
+  if(free&&editing&&!tall.matches)$("heatRow").hidden=true;
+  $("stopBox").hidden=!weighing()&&!$("byWeight").checked;$("heatText").textContent=$("stopBox").hidden?"Aquecer a água até":"Aquecer a";$("stopBox").classList.toggle("off",!weighing()||!$("byWeight").checked);
   $("readyText").textContent=clean?"Tem água, copo grande embaixo e nenhum café":"Tem água na máquina e copo embaixo";$("readyBox").hidden=editing||dry;
   $("cleanInfo").textContent=dry?"Esvazie o reservatório e deixe o copo embaixo. Esta opção só começa na máquina: aperte o botão dela 3 vezes seguidas. Com o app conectado, você acompanha e pode parar por aqui.":"Encha o reservatório, tire o café do filtro e ponha um copo grande embaixo. A água sai sem aquecer, a 9 bar, por até 60 s.";
-  $("start").textContent=clean?"Iniciar limpeza":"Iniciar";$("grid").className=three?"three":"one";for(const e of $("grid").querySelectorAll("[data-m]"))e.hidden=(e.dataset.m==="3")!==three;
-  const sum=num("pre")+(three?num("t1")+num("t2")+num("t3"):num("time"));
+  $("start").textContent=clean?"Iniciar limpeza":"Iniciar";$("grid").className=three?"three":free?"free":"one";for(const e of $("grid").querySelectorAll("[data-m]"))e.hidden=(e.dataset.m==="3")!==three;for(const id of["barLabel","timeLabel","bar","time"])$(id).hidden=three||free;
+  const sum=num("pre")+(three?num("t1")+num("t2")+num("t3"):free?stageSum(steps):num("time"));
   $("barLabel").textContent=$("mode").value==="2"?"Máxima (bar)":"Pressão (bar)";
   $("total").textContent=Number.isNaN(sum)?"":three?`Total: ${sum} s`:`Total: ${sum} s${num("water")?", mais uns segundos para molhar":""}`;
   $("mode").disabled=$("recipe").disabled=!!loading||starting;
   $("tempBox").classList.toggle("off",!$("heat").checked);
   if(!clean)recipeState();
-  const why=!writer?"Conecte a máquina.":loading?"Lendo os ajustes da máquina…":starting?"Iniciando…":alarm?"Há um alerta ativo na máquina.":active?(cleaning?"Limpeza em andamento.":"Preparo em andamento."):undo?"Devolvendo os ajustes da máquina…":dry?"Comece pelo botão da máquina: 3 toques seguidos.":!idle?"Aguardando a máquina ficar livre. Depois de um preparo, leva uns 20 segundos.":!valid()?(three?"Corrija os valores. Use números inteiros: 3 a 12 bar, pré-infusão até 10 s e 60 a 96 °C.":"Corrija os valores. Use números inteiros: 0 a 10 ml, espera até 10 s, 6 a 12 bar, 10 a 60 s e 60 a 96 °C."):three&&sum>60?"O total vai até 60 s. Acima disso, a máquina corta as últimas etapas.":!$("ready").checked?(unread?"Não consegui ler os ajustes da máquina. Confira os valores. ":"")+"Confirme que há água e copo.":"";
-  $("testInfo").textContent=done&&!active&&!formShown()?"Toque em Novo preparo para voltar aos ajustes.":why||"Pronta para iniciar.";
+  const why=!writer?"Conecte a máquina.":loading?"Lendo os ajustes da máquina…":starting?"Iniciando…":alarm?"Há um alerta ativo na máquina.":active?(cleaning?"Limpeza em andamento.":"Preparo em andamento."):undo?"Devolvendo os ajustes da máquina…":dry?"Comece pelo botão da máquina: 3 toques seguidos.":!idle?"Aguardando a máquina ficar livre. Depois de um preparo, leva uns 20 segundos.":!valid()?(free?"Corrija os valores. Use números inteiros: 3 a 12 bar, 0 a 10 ml, espera até 10 s e 60 a 96 °C.":three?"Corrija os valores. Use números inteiros: 3 a 12 bar, pré-infusão até 10 s e 60 a 96 °C.":"Corrija os valores. Use números inteiros: 0 a 10 ml, espera até 10 s, 6 a 12 bar, 10 a 60 s e 60 a 96 °C."):free&&stageSum(steps)<10?"As etapas precisam somar pelo menos 10 s.":(three||free)&&sum>60?"O total vai até 60 s. Acima disso, a máquina corta as últimas etapas.":!$("ready").checked?(unread?"Não consegui ler os ajustes da máquina. Confira os valores. ":"")+"Confirme que há água e copo.":"";
+  $("testInfo").textContent=done&&!active&&!formShown()?"Toque em Novo preparo para voltar aos ajustes.":why||($("byWeight").checked&&!clean&&!weighing()?"Balança desconectada: vai parar só no tempo.":free?"Pronta. Deixe este app aberto na tela até o fim.":"Pronta para iniciar.");
   $("start").disabled=!!why;$("stop").disabled=!writer;
   if(!shown())draw();
 }
-for(const id of["temp","pre","water","bar","time","t1","p1","t2","p2","t3","p3","ready","heat","wet","dry"])$(id).addEventListener("input",()=>{done=null;layout();updateTest()});
-$("mode").onchange=()=>{$("wet").checked=true;editing=false;listRecipes();pick(false);load(Number($("mode").value))};
+for(const id of["temp","pre","water","bar","time","t1","p1","t2","p2","t3","p3","ready","heat","wet","dry","byWeight","grams"])$(id).addEventListener("input",()=>{done=null;layout();updateTest()});
+$("mode").onchange=()=>{$("wet").checked=true;editing=false;const own=freeMode()?recipes.find(x=>x.mode===6)?.id||"":"";listRecipes(own);pick(!!own);load(Number($("mode").value))};
 let run=0;
 // Limpeza. O programa da máquina é 9 bar por 60 s, sem aquecer, e só começa com 3 toques no botão dela:
 // nenhum comando Bluetooth o inicia. Com água, o app repete o mesmo programa pelo Personalizado
@@ -359,17 +412,33 @@ const CLEAN=[0,92,20,9,20,9,20,9];
 // apenas a pressão, até o valor escolhido antes de iniciar. Fora dela, ele gravaria os ajustes.
 const LIVE_MIN=3;
 let live=null;
+// Perfil em execução. Avança pelo relógio da própria máquina, a cada mensagem dela: se o app ficar
+// parado ou a conexão cair, ao voltar ele aplica a pressão do momento, sem repetir as que passaram.
+// O tempo total fica programado na máquina, que encerra sozinha mesmo sem o app.
+let prog=null;
+function follow(l,t){
+  if(prog.t0==null){prog.t0=t;prog.begun=Date.now()}
+  const e=t-prog.t0,[i]=stageAt(prog.pts,e);
+  if(i!==l.stage){l.stage=i;l.hand=false}
+  if(l.hand||l.busy)return;
+  const want=Math.min(l.max,targetAt(prog.pts,e));
+  if(want!==l.sent){l.goal=want;l.error="";sendLive()}
+}
 function liveStep(d){
   if(!active||cleaning||d[0]!==2){if(live){live=null;layout()}return}
-  if(!live){live={main:false,moved:false,goal:null,sent:null,max:null,same:0,last:-1,at:0,busy:false,error:""};layout()}
+  if(prog?.begun&&Date.now()-prog.begun>75000)prog=null;
+  if(!live){live={stage:-1,hand:false,main:false,moved:false,goal:null,sent:null,max:null,same:0,last:-1,at:0,busy:false,error:""};layout();
+    // De volta depois de uma queda, com o perfil já em andamento.
+    if(prog&&prog.t0!=null&&phase===1&&d[7]>=prog.t0)Object.assign(live,{main:true,moved:true,max:prog.max,goal:d[2],sent:d[2]})}
   const l=live,bar=d[2];
   if(phase===1){
     // Molhando, a máquina informa 3 bar; na espera, 0; depois sobe a partir de 1.
     if(bar!==3)l.moved=true;
-    if(!l.main&&l.moved&&bar>0){l.main=true;l.max=plan[2]?plan[2][3]:null;l.goal=l.sent=l.max}
+    if(!l.main&&l.moved&&bar>0){l.main=true;l.max=prog?prog.max:plan[2]?plan[2][3]:null;l.goal=l.sent=l.max}
     l.same=bar===l.last?l.same+1:0;l.last=bar;
     // Pressão mudada pelo anel da máquina: o app acompanha.
-    if(l.main&&l.max&&!l.busy&&l.same>=2&&bar!==l.goal&&Date.now()-l.at>4000)l.goal=l.sent=bar;
+    if(l.main&&l.max&&!l.busy&&l.same>=2&&bar!==l.goal&&Date.now()-l.at>4000){l.goal=l.sent=bar;l.hand=true}
+    if(l.main&&prog)follow(l,d[7]);
   }
   drawLive();
 }
@@ -377,19 +446,22 @@ function drawLive(){
   const l=live;if(!l)return;
   const on=l.main&&l.max;
   $("goal").textContent=on?`${l.goal} bar`:"Pressão";
-  $("liveInfo").textContent=l.error||(on?`máximo desta extração: ${l.max} bar`:l.main?"Sem os ajustes da máquina, não dá para controlar":phase===0?"Aquecendo. O controle libera depois da espera":l.moved?"Na espera. O controle libera em seguida":"Molhando o café. O controle libera depois da espera");
+  $("liveInfo").textContent=l.error||(on?prog?`etapa ${l.stage+1} de ${prog.pts.length}${l.hand?`, ajuste seu${l.stage<prog.pts.length-1?" até a próxima":""}`:""}`:`máximo desta extração: ${l.max} bar`:l.main?"Sem os ajustes da máquina, não dá para controlar":phase===0?"Aquecendo. O controle libera depois da espera":l.moved?"Na espera. O controle libera em seguida":"Molhando o café. O controle libera depois da espera");
   $("less").disabled=!on||l.goal<=LIVE_MIN;$("more").disabled=!on||l.goal>=l.max;
 }
 async function nudge(step){
-  const l=live,my=run;
+  const l=live;
   if(!l||!l.main||!l.max||!active||!writer)return;
-  l.goal=Math.max(Math.min(LIVE_MIN,l.max),Math.min(l.max,l.goal+step));l.error="";drawLive();
-  if(l.busy)return;
+  l.goal=Math.max(Math.min(LIVE_MIN,l.max),Math.min(l.max,l.goal+step));l.hand=true;l.error="";sendLive();
+}
+async function sendLive(){
+  const l=live,my=run;
+  drawLive();if(l.busy)return;
   l.busy=true;
   // Toques rápidos viram um só pedido, com o último valor.
   while(live===l&&active&&my===run&&l.goal!==l.sent&&!l.error){
-    const want=l.goal,p=plan[2];
-    await new Promise(r=>setTimeout(r,150));
+    const want=l.goal,p=plan[2]||[2,0,0,0,30,92];
+    if(!prog||l.hand)await new Promise(r=>setTimeout(r,150));
     if(want!==l.goal)continue;
     if(live!==l||!active||my!==run||phase!==1)break;
     let ok=null;
@@ -450,23 +522,28 @@ async function restore(){
 $("start").onclick=async()=>{
   if(starting||loading||!idle||alarm||$("start").disabled)return;
   if(cleanMode())return startClean();
-  const m=Number($("mode").value),my=++run,heat=$("heat").checked?1:0;
+  const m=machineMode(),free=freeMode()?steps.map(x=>({...x})):null,my=++run,heat=$("heat").checked?1:0;
   starting=true;$("ready").checked=false;done=null;editing=false;layout();updateTest();
+  prog=null;
+  const name=recipe()?.name||(free?"Perfil livre":""),bar=free?Math.max(6,...free.map(x=>x.b)):num("bar"),time=free?stageSum(free):num("time");
   let msg="";
   try{
-    const set=m===3?await send(CMD.SET_STAGES,[num("pre"),num("temp"),...[1,2,3].flatMap(i=>[num("t"+i),num("p"+i)])]):await send(CMD.SET,[m,num("pre"),num("water"),num("bar"),num("time"),num("temp")]);
-    if(set===true)plan[m]=m===3?[num("pre"),num("temp"),...[1,2,3].flatMap(i=>[num("t"+i),num("p"+i)])]:[m,num("pre"),num("water"),num("bar"),num("time"),num("temp")];
+    if(free){plan[2]=null;if(await send(CMD.SELECT,[2])===true)for(let i=0;i<20&&!plan[2]&&my===run;i++)await new Promise(r=>setTimeout(r,100))}
+    if(my!==run)throw Error("início cancelado");
+    const set=m===3?await send(CMD.SET_STAGES,[num("pre"),num("temp"),...[1,2,3].flatMap(i=>[num("t"+i),num("p"+i)])]):await send(CMD.SET,[m,num("pre"),num("water"),bar,time,num("temp")]);
+    if(set===true)plan[m]=m===3?[num("pre"),num("temp"),...[1,2,3].flatMap(i=>[num("t"+i),num("p"+i)])]:[m,num("pre"),num("water"),bar,time,num("temp")];
     if(set!==true)msg="A máquina não aceitou os ajustes. Nada foi iniciado.";
     else if(my===run&&!alarm){
-      const ok=await send(CMD.RUN,[m,heat,1]);if(ok===true){phase=1;setActive(true);startedWith=recipe()?.name||""}
+      const ok=await send(CMD.RUN,[m,heat,1]);if(ok===true&&my===run){if(free)prog={pts:free,max:bar,t0:null,at:Date.now()};phase=1;setActive(true);startedWith=name}
       if(my===run)msg=ok===true?"Pedido de início aceito.":"A máquina não confirmou o início. Confira nela e use Parar se precisar.";
     }
   }catch(e){log("ERRO",e.message);msg="Falha ao enviar: "+e.message}
   starting=false;updateTest();if(msg)$("testInfo").textContent=msg;
 };
 // Parar passa na frente de qualquer envio e tenta de novo se não houver confirmação.
-$("stop").onclick=async()=>{
-  halted=active;run++;const m=cleanMode()?3:Number($("mode").value),was=active;let ok=false;
+$("stop").onclick=()=>halt();
+async function halt(){
+  halted=active;prog=null;run++;const m=cleanMode()?3:machineMode(),was=active;let ok=false;
   for(let i=0;i<3&&!ok&&writer;i++){
     if(waiting)waiting.done(null);
     await new Promise(r=>setTimeout(r));
@@ -475,12 +552,12 @@ $("stop").onclick=async()=>{
   for(let i=0;i<30&&ok&&was&&active&&writer;i++)await new Promise(r=>setTimeout(r,100));
   if(ok&&was&&active)ok=false;
   $("testInfo").textContent=ok?(was?"A máquina informou que parou. Confira se a água cessou.":"Pedido de parada aceito. Não havia preparo em andamento."):"A parada não foi confirmada. PARE PELO BOTÃO DA MÁQUINA.";
-};
+}
 let armed=0;
 $("off").onclick=async()=>{
   if(Date.now()-armed>4000){armed=Date.now();$("off").textContent="Toque de novo para desligar";setTimeout(()=>$("off").textContent="Desligar a máquina",4000);return}
   armed=0;$("off").textContent="Desligar a máquina";
-  try{await send(CMD.POWER_OFF,[0])}catch(e){log("ERRO",e.message)}
+  leaving=true;try{await send(CMD.POWER_OFF,[0])}catch(e){log("ERRO",e.message)}
 };
 // Receitas e histórico, guardados neste navegador.
 function read(k,def){try{return JSON.parse(localStorage.getItem(k))??def}catch{return def}}
@@ -491,25 +568,31 @@ if(!Array.isArray(recipes)){
   recipes=[{id:"neapolitan",name:"Neapolitan",mode:3,v:{temp:91,p1:3,t1:8,pre:4,p2:8,t2:20,p3:6,t3:20}},{id:"dual",name:"Dual-Stage",mode:3,v:{temp:91,p1:3,t1:8,pre:4,p2:9,t2:8,p3:6,t3:32}}];
   store("h3.recipes",recipes);
 }
+if(!read("h3.seed6",false)){
+  recipes=[...recipes,{id:"queda",name:"Queda suave",mode:6,v:freeze(91,10,5,[[9,10,0],[6,22,1]])},{id:"subida",name:"Sobe e desce",mode:6,v:freeze(91,10,4,[[4,5,0],[9,6,1],[9,8,0],[5,16,1]])}];
+  if(store("h3.recipes",recipes))store("h3.seed6",true);
+}
+function freeze(temp,water,pre,list){const v={temp,water,pre,n:list.length};list.forEach(([b,s,r],i)=>{v["b"+i]=b;v["s"+i]=s;v["r"+i]=r});return v}
+const thaw=v=>Array.from({length:v.n},(_,i)=>({b:v["b"+i],s:v["s"+i],r:v["r"+i]}));
 const recipe=()=>recipes.find(x=>x.id===$("recipe").value);
-const current=()=>({mode:Number($("mode").value),v:Object.fromEntries(fields().map(id=>[id,num(id)]))});
-const same=(a,b)=>a.mode===b.mode&&Object.keys(b.v).every(k=>a.v[k]===b.v[k]);
+const current=()=>({mode:Number($("mode").value),v:freeMode()?freeze(num("temp"),num("water"),num("pre"),steps.map(x=>[x.b,x.s,x.r])):Object.fromEntries(fields().map(id=>[id,num(id)])),...(!cleanMode()&&$("byWeight").checked?{g:num("grams")}:{})});
+const same=(a,b)=>a.mode===b.mode&&(a.g||0)===(b.g||0)&&Object.keys(b.v).every(k=>a.v[k]===b.v[k]);
 // Cada receita pertence a um modo e só aparece nele.
 function listRecipes(id=""){
   const m=Number($("mode").value);
-  $("recipe").replaceChildren(...[{id:"",name:"Ajustes da máquina"},...recipes.filter(x=>x.mode===m)].map(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.name;return o}));
+  $("recipe").replaceChildren(...[{id:"",name:m===6?"Perfil da tela":"Ajustes da máquina"},...recipes.filter(x=>x.mode===m)].map(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.name;return o}));
   $("recipe").value=id;
 }
 function recipeState(note){
   const x=recipe(),changed=x&&!same(x,current());
   $("recipeInfo").textContent=note||(x?changed?`A tela está diferente da receita ${x.name}.`:`Receita ${x.name}, sem alterações.`:"Dê um nome para guardar os valores da tela.");
-  $("rsave").disabled=$("rdel").disabled=!x;$("editBtn").textContent=editing?"Fechar":x?"Editar receita":"Salvar receita";
+  $("rsave").disabled=$("rdel").disabled=!x;$("editBtn").textContent=editing?"Fechar":freeMode()?"Editar perfil":x?"Editar receita":"Salvar receita";
 }
 // Escolher uma receita só preenche a tela. Nada é enviado à máquina antes de Iniciar.
 function pick(fillIn=true){
   const x=recipe();
   $("rname").value=x?x.name:"";$("ready").checked=false;done=null;unread=false;
-  if(x&&fillIn){for(const[k,v]of Object.entries(x.v))if($(k))val(k,v)}
+  if(x&&fillIn){$("byWeight").checked=!!x.g;if(x.g)val("grams",x.g);if(x.v.n)drawStages(thaw(x.v));for(const[k,v]of Object.entries(x.v))if($(k))val(k,v)}
   layout();updateTest();
 }
 $("recipe").onchange=()=>{pick();if(!recipe())load(Number($("mode").value))};
@@ -530,18 +613,19 @@ twice("rdel",()=>{const x=recipe();if(!x)return;recipes=recipes.filter(y=>y!==x)
 // Extrações: cada ponto é [segundos, pressão real, pressão ajustada, temperatura].
 let shots=read("h3.shots",[]),cur=null,view=null,done=null,startedWith="",hover=-1,tab="cafe",editing=false;
 if(!Array.isArray(shots))shots=[];
-function setActive(on){const began=on&&!active;active=on;if(!on)startedWith="";else editing=false;layout();if(began)updateTest()}
+function setActive(on){const began=on&&!active;if(on!==active)keepAwake(on);active=on;if(!on)startedWith="";else editing=false;layout();if(began)updateTest()}
 // No celular, o preparo troca os ajustes pelo gráfico. Em telas largas, os dois ficam lado a lado.
 const wide=matchMedia("(min-width:760px) and (min-height:480px)");
+const tall=matchMedia("(min-width:760px) and (min-height:760px)");
 const formShown=()=>wide.matches||!(active||done);
 const shown=()=>tab==="hist"?view:cur||done;
 let last="";
 function layout(){
-  const now=[tab,active,!!live,!!done,!!view,editing,wide.matches].join();if(now===last)return;last=now;
+  const now=[tab,active,!!live,!!done,!!view,editing,wide.matches,freeMode()].join();if(now===last)return;last=now;
   for(const t of["cafe","hist","maq"])$(t).hidden=t!==tab;
   for(const b of document.querySelectorAll("nav button"))b.toggleAttribute("aria-current",false),b.dataset.tab===tab&&b.setAttribute("aria-current","page");
   const form=formShown();
-  $("form").hidden=!form;$("extract").hidden=!(active||done);$("right").hidden=editing&&!wide.matches;
+  $("form").hidden=!form;$("extract").hidden=!(active||done);$("right").hidden=editing&&!wide.matches&&!freeMode();
   $("edit").hidden=!editing;$("editBtn").setAttribute("aria-expanded",editing);$("modeRow").hidden=editing;$("readyBox").hidden=editing||(cleanMode()&&$("dry").checked);
   $("live").hidden=!active||!live;
   $("start").hidden=active||!form;$("again").hidden=active||form;
@@ -549,7 +633,7 @@ function layout(){
   $("acts").hidden=!active&&(tab!=="cafe"||editing);
   document.body.classList.toggle("running",active);
   $("histList").hidden=!!view;$("histOne").hidden=!view;
-  recipeState();draw();
+  if(freeMode())updateTest();recipeState();draw();
 }
 function stagesOf(m,p,pts){
   if(m>=3&&p?.length>=8){let t=0;return[["Etapa 1",p[2]],["Pré-infusão",p[0]],["Etapa 2",p[4]],["Etapa 3",p[6]]].map(([n,len])=>[n,t,t+=len]).filter(x=>x[2]>x[1])}
@@ -558,7 +642,19 @@ function stagesOf(m,p,pts){
   const b=pts.findIndex((x,i)=>i>a&&x[2]>0),end=pts[pts.length-1][0];
   return[["Molhar",0,pts[a][0]],["Espera",pts[a][0],b<0?end:pts[b][0]],...(b<0?[]:[["Extração",pts[b][0],end]])];
 }
-let heating="",halted=false;
+// Na etapa principal, a máquina informa um contador que sobe 1 bar por segundo, não o alvo.
+// O alvo verdadeiro vale desde o começo da etapa; é ele que vai para o gráfico.
+let main0=null;
+function aim(d){
+  const m=d[0],bar=d[2],p=plan[m];
+  if(!cur.s.length)main0=null;
+  if(main0==null&&bar>0&&bar<3)main0=d[7];
+  if(main0==null||bar===0||!p)return bar;
+  if(m===1)return p[3];
+  if(m===2)return live?.sent??p[3];
+  return m===3&&d[7]-main0<p[4]?p[5]:bar;
+}
+let heating="",halted=false,resume=null,byWeight=false;
 function sample(d){
   if(phase===0){heating=`Aquecendo: ${d[5]} de ${d[4]} °C`;draw();return}
   heating="";
@@ -566,11 +662,16 @@ function sample(d){
   if(phase!==1)return;
   const t=d[7],last=cur&&cur.s[cur.s.length-1];
   if(last&&t<last[0])endShot();
+  // A mesma extração continua depois de uma queda da conexão.
+  if(!cur&&resume&&Date.now()-resume.at<75000&&resume.x.mode===d[0]&&t>=resume.x.s[resume.x.s.length-1][0]){cur=resume.x;delete cur.cut;shots=shots.filter(x=>x!==cur);done=null;hover=-1;halted=false}
+  resume=null;
   if(!cur){
     cur={id:newId(),at:Date.now(),mode:d[0],name:startedWith,plan:plan[d[0]]?Array.from(plan[d[0]]):null,tt:d[4],s:[]};
-    startedWith="";done=null;hover=-1;halted=false;
+    startedWith="";done=null;hover=-1;halted=false;byWeight=false;
+    if($("byWeight").checked&&!cleanMode())cur.g=num("grams");
+    if(weighing())tare();
   }
-  const pt=[t,d[3]/10,d[2],d[5]];
+  const pt=[t,d[3]/10,aim(d),d[5],...(weighing()&&sc.zero?[Math.round(sc.g*10)/10]:[])];
   if(cur.s.length&&cur.s[cur.s.length-1][0]===t)cur.s[cur.s.length-1]=pt;else cur.s.push(pt);
   if(tab==="cafe")draw();
 }
@@ -579,10 +680,10 @@ function endShot(cut=false){
   if(!cur)return;
   const x=cur;cur=null;
   if(x.s.length>=3){
-    if(cut)x.cut=true;else if(halted)x.halted=true;
+    if(cut){x.cut=true;resume={x,at:Date.now()}}else if(byWeight)x.byWeight=true;else if(halted)x.halted=true;
     shots=[x,...shots].slice(0,50);
     if(!store("h3.shots",shots))x.lost=true;
-    done=x;
+    done=x;if(!cut)settle(x);
   }
   listShots();layout();updateTest();draw();
 }
@@ -628,6 +729,15 @@ const shotName=x=>x.name||mode(x.mode);
 function preview(){
   if(cleanMode()||cleaning||!valid())return null;
   const m=Number($("mode").value),v=current().v;
+  if(m===6){
+    if(num("pre")+stageSum(steps)>60)return null;
+    const pts=[],st=[];let t=0;
+    for(const[n,len,b]of[["Molhar",Math.ceil(v.water*.3),3],["Espera",v.pre,0]])if(len){pts.push([t,b]);st.push([n,t,t+=len])}
+    const t0=t;steps.forEach((x,i)=>st.push([`${i+1}`,t,t+=x.s]));
+    for(let u=0;u<t-t0;u++)pts.push([t0+u,targetAt(steps,u)]);
+    pts.push([t,pts[pts.length-1][1]]);
+    return{pts,stages:st,tMax:t};
+  }
   const parts=m===3?[["Etapa 1",v.t1,v.p1],["Pré-infusão",v.pre,0],["Etapa 2",v.t2,v.p2],["Etapa 3",v.t3,v.p3]]:[["Molhar",Math.ceil(v.water*.3),3],["Espera",v.pre,0],["Extração",v.time,v.bar]];
   let t=0;const pts=[],stages=[];
   for(const[n,len,bar]of parts)if(len){pts.push([t,bar]);stages.push([n,t,t+=len])}
@@ -642,39 +752,47 @@ function draw(){
   if(!x){
     const q=preview(),h=Math.min(300,room-4);
     $("shotTitle").textContent=heating||(q&&h>=80?"Pressão planejada":"");$("charts").hidden=!q||h<80;
-    $("legP").hidden=true;$("legT").hidden=$("plotT").hidden=true;
+    $("legP").hidden=true;for(const k of["legT","plotT","legW","plotW"])$(k).hidden=true;
     if(!$("charts").hidden){
       plot("plotP",{h,lo:0,hi:12,ticks:h<150?[0,6,12]:[0,3,6,9,12],tMax:q.tMax,stages:q.stages,names:true,lines:[{pts:q.pts,color:"var(--press)",dash:true,step:true}]});
       $("plotP").setAttribute("aria-label",`Pressão planejada em ${q.tMax} segundos.`);
     }
     return;
   }
-  const two=room>=230,full=room-(two?62:32),hP=Math.max(80,Math.min(420,two?full*.66:full)),hT=Math.min(200,full*.34);
-  $("charts").hidden=false;$("legP").hidden=false;$("legT").hidden=$("plotT").hidden=!two;
+  const kg=x.s.some(p=>p[4]!=null),two=room>=230,showT=two&&(hist||!kg),full=room-(two?62:32),hP=Math.max(80,Math.min(420,two?full*.66:full)),hT=Math.min(200,full*.34);
+  $("charts").hidden=false;$("legP").hidden=false;$("legT").hidden=$("plotT").hidden=!showT;$("legW").hidden=$("plotW").hidden=!(two&&kg);
   const s=x.s,end=s[s.length-1],at=s[hover]||null,now=at||end;
   const planned=x.plan?(x.mode>=3?x.plan[0]+x.plan[2]+x.plan[4]+x.plan[6]:x.plan[1]+x.plan[4]):0;
   const tMax=Math.max(10,end[0],live?planned:0),stages=stagesOf(x.mode,x.plan,s);
-  $(hist?"histTitle":"shotTitle").textContent=live?`Ao vivo: ${shotName(x)}`:`${shotName(x)}, ${when(x.at)}, ${end[0]} s${x.cut?", conexão perdida antes do fim":x.halted?", parada pelo app":end[0]<planned-2?`, terminou antes dos ${planned} s previstos`:""}${x.lost?". O navegador não deixou guardar":""}`;
+  $(hist?"histTitle":"shotTitle").textContent=live?`Ao vivo: ${shotName(x)}${x.g?weighing()?`, para em ${gr(x.g)} g`:". Balança desconectada: vai parar só no tempo":""}`:`${shotName(x)}, ${when(x.at)}, ${end[0]} s${x.w!=null?`, ${gr(x.w)} g${x.g?` (alvo ${gr(x.g)})`:""}`:""}${x.cut?", conexão perdida antes do fim":x.byWeight?`, parou no peso`:x.halted?", parada pelo app":end[0]<planned-2?`, terminou antes dos ${planned} s previstos`:""}${x.lost?". O navegador não deixou guardar":""}`;
   const max=Math.max(...s.map(p=>p[1])),hi=Math.max(12,Math.ceil(max/2)*2),temps=[...s.map(p=>p[3]),x.tt];
   legend("legP",[["Pressão real",dec(now[1])+" bar","var(--press)"],["Ajustada",now[2]+" bar","var(--press)",true]]);
   plot("plotP",{h:hP,lo:0,hi,ticks:Array.from({length:hi/2+1},(_,i)=>i*2).filter(v=>hP>=150||v%4===0),tMax,stages,names:true,live,at,
-    lines:[{pts:s.map(p=>[p[0],p[2]]),color:"var(--press)",dash:true,step:true},{pts:s.map(p=>[p[0],p[1]]),color:"var(--press)"}],
-    tip:at&&[["",at[0]+" s"],["real",dec(at[1])+" bar"],["ajustada",at[2]+" bar"],["água",at[3]+" °C"]]});
+    lines:[...(live&&prog?.t0!=null?[{pts:Array.from({length:Math.max(0,prog.t0+stageSum(prog.pts)-end[0])+1},(_,i)=>[end[0]+i,targetAt(prog.pts,end[0]+i-prog.t0)]),color:"var(--soft)",dash:true,step:true}]:[]),{pts:s.map(p=>[p[0],p[2]]),color:"var(--press)",dash:true,step:true},{pts:s.map(p=>[p[0],p[1]]),color:"var(--press)"}],
+    tip:at&&[["",at[0]+" s"],["real",dec(at[1])+" bar"],["ajustada",at[2]+" bar"],["água",at[3]+" °C"],...(at[4]!=null?[["peso",dec(at[4])+" g"]]:[])]});
   const lo=Math.floor((Math.min(...temps)-2)/5)*5,top=Math.ceil((Math.max(...temps)+2)/5)*5,st=top-lo>40?20:top-lo>15?10:5,tk=[];
   for(let v=Math.ceil(lo/st)*st;v<=top;v+=st)tk.push(v);
-  if(two)legend("legT",[["Água",now[3]+" °C","var(--temp)"],["Escolhida",x.tt+" °C","var(--temp)",true]]);
-  if(two)plot("plotT",{h:hT,lo,hi:top,ticks:tk,deg:true,tMax,stages,live,at,lines:[{pts:[[0,x.tt],[tMax,x.tt]],color:"var(--temp)",dash:true},{pts:s.map(p=>[p[0],p[3]]),color:"var(--temp)"}]});
+  if(two&&kg){
+    const ws=s.filter(p=>p[4]!=null).map(p=>[p[0],Math.max(0,p[4])]),big=Math.max(10,x.g||0,...ws.map(p=>p[1])),sw=[5,10,20,25,50].find(v=>v*3>=big*1.05)||100,hiW=Math.ceil(big*1.05/sw)*sw,g=now[4]??(at?null:ws[ws.length-1][1]);
+    const k=s.indexOf(now),a=s[Math.max(0,k-3)],rate=now[4]!=null&&a[4]!=null&&now[0]>a[0]?(now[4]-a[4])/(now[0]-a[0]):null;
+    legend("legW",[["Peso",g==null?"–":dec(g)+" g","var(--peso)"],...(x.g?[["Alvo",gr(x.g)+" g","var(--peso)",true]]:[])]);
+    if(rate!=null){const e=document.createElement("span"),b=document.createElement("b");b.textContent=dec(Math.max(0,rate))+" g/s";e.append("Vazão ",b);$("legW").append(e)}
+    plot("plotW",{h:hT,lo:0,hi:hiW,ticks:Array.from({length:hiW/sw+1},(_,i)=>i*sw),tMax,stages,live,at,lines:[...(x.g?[{pts:[[0,x.g],[tMax,x.g]],color:"var(--peso)",dash:true}]:[]),{pts:ws,color:"var(--peso)"}]});
+    $("plotW").setAttribute("aria-label",`Peso no copo, até ${dec(ws[ws.length-1][1])} g.`);
+  }
+  if(showT)legend("legT",[["Água",now[3]+" °C","var(--temp)"],["Escolhida",x.tt+" °C","var(--temp)",true]]);
+  if(showT)plot("plotT",{h:hT,lo,hi:top,ticks:tk,deg:true,tMax,stages,live,at,lines:[{pts:[[0,x.tt],[tMax,x.tt]],color:"var(--temp)",dash:true},{pts:s.map(p=>[p[0],p[3]]),color:"var(--temp)"}]});
   $("plotP").setAttribute("aria-label",`Pressão ao longo de ${end[0]} segundos, máxima de ${dec(max)} bar. Use as setas para ver cada segundo.`);
   $("plotT").setAttribute("aria-label",`Temperatura da água, de ${s[0][3]} a ${end[3]} °C.`);
   if(!hist)return;
   $("shotNote").textContent=!live&&max===0?"A máquina informou 0 bar o tempo todo. Foi assim nos testes só com água, sem café.":"";
-  $("nums").replaceChildren(...s.map(p=>{const tr=document.createElement("tr");[p[0]+" s",dec(p[1]),p[2],p[3]].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td)});return tr}));
+  $("nums").replaceChildren(...s.map(p=>{const tr=document.createElement("tr");[p[0]+" s",dec(p[1]),p[2],p[3],p[4]!=null?dec(p[4]):"–"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td)});return tr}));
 }
 function listShots(){
   if(!shots.length){$("history").textContent="Nenhuma extração guardada ainda.";return}
   $("history").replaceChildren(...shots.map(x=>{
     const b=document.createElement("button"),t=document.createElement("span"),m=document.createElement("small"),end=x.s[x.s.length-1][0],max=Math.max(...x.s.map(p=>p[1]));
-    b.className="shot";t.textContent=shotName(x);m.textContent=`${when(x.at)} · ${end} s · máx. ${dec(max)} bar`;t.append(m);
+    b.className="shot";t.textContent=shotName(x);m.textContent=`${when(x.at)} · ${end} s · máx. ${dec(max)} bar${x.w!=null?` · ${gr(x.w)} g`:""}`;t.append(m);
     const g=el("svg",{viewBox:"0 0 96 32","aria-hidden":"true"}),X=v=>v/Math.max(1,end)*96,Y=v=>30-v/12*28;
     g.append(el("path",{d:path(x.s.map(p=>[p[0],p[2]]),X,Y,true),fill:"none",stroke:"var(--press)","stroke-dasharray":"2 3","stroke-opacity":.8}),el("path",{d:path(x.s.map(p=>[p[0],p[1]]),X,Y),fill:"none",stroke:"var(--press)","stroke-width":2}));
     b.append(t,g);b.onclick=()=>{view=x;hover=-1;layout();$("hist").scrollTop=0};return b}));
@@ -685,7 +803,7 @@ $("again").onclick=()=>{done=null;hover=-1;layout();updateTest()};
 $("editBtn").onclick=()=>{editing=!editing;layout()};
 for(const b of document.querySelectorAll("nav button"))b.onclick=()=>{tab=b.dataset.tab;view=null;hover=-1;editing=false;last="";layout()};
 twice("sdel",()=>{if(!view)return;shots=shots.filter(x=>x!==view);store("h3.shots",shots);if(done===view)done=null;view=null;hover=-1;listShots();layout()});
-for(const id of["plotP","plotT"]){
+for(const id of["plotP","plotT","plotW"]){
   const b=$(id),move=e=>{
     const x=shown();if(!x)return;
     const q=b.getBoundingClientRect(),l=+b.dataset.l,t=((e.clientX-q.left)/q.width-l)/(b.dataset.r-l)*b.dataset.t;
@@ -701,6 +819,144 @@ new ResizeObserver(()=>{layout();draw()}).observe($("slot"));
 addEventListener("resize",()=>{layout();draw()});
 // O teclado do iPhone pode deixar a página deslocada ao fechar.
 addEventListener("focusout",()=>setTimeout(()=>{if(!/INPUT|SELECT/.test(document.activeElement?.tagName||""))scrollTo(0,0)},50));
+// Balança Timemore Basic 3 Link, numa segunda conexão Bluetooth, separada da máquina.
+// Driver adaptado do Not Nine Bar (MIT), que veio do esp-arduino-ble-scales (MIT, (c) 2023 kstam e
+// colaboradores do GaggiMate). Protocolo aberto da TIMEMORE (CC BY 4.0). Avisos completos em CREDITOS.md.
+const sc={dev:null,cmd:null,g:0,raw:0,base:0,at:0,zero:false,hist:[],busy:false,off:false,shot:0};
+const weighing=()=>!!sc.cmd&&Date.now()-sc.at<2000;
+const gr=v=>Number.isInteger(v)?String(v):dec(v);
+function crc16(b){let c=0xffff;for(const x of b){c^=x;for(let i=0;i<8;i++)c=c&1?(c>>1)^0xa001:c>>1}return c}
+function scaleFrame(type,payload){const h=[0xA5,0x5A,3,type,payload.length>>8,payload.length&255,...payload],c=crc16(h);return new Uint8Array([...h,c>>8,c&255])}
+async function scaleSend(type,payload){
+  const c=sc.cmd,f=scaleFrame(type,payload);
+  const how=(c.properties||{}).write===false?"writeValueWithoutResponse":"writeValueWithResponse";
+  log("BALANÇA",hex(f));await c[c[how]?how:"writeValue"](f);
+}
+let sbuf=[];
+function scaleFeed(bytes){
+  sbuf.push(...bytes);
+  while(sbuf.length){
+    if(sbuf[0]!==0xA5){sbuf.shift();continue}
+    if(sbuf.length<8)return;
+    const n=sbuf[4]<<8|sbuf[5];
+    if(sbuf[1]!==0x5A||n>64){sbuf.shift();continue}
+    if(sbuf.length<n+8)return;
+    const f=sbuf.splice(0,n+8);
+    if((f[2]===1||f[2]===2)&&f[3]===1&&n>=8)onWeight((f[6]<<24|f[7]<<16|f[8]<<8|f[9])/10);
+  }
+}
+// Inclinação da reta que melhor passa pelos últimos 2,5 s de peso, em g/s.
+function flowRate(){
+  const h=sc.hist,t0=h.length?h[h.length-1][0]:0,p=h.filter(x=>t0-x[0]<=2500);
+  if(p.length<5)return 0;
+  const n=p.length,mt=p.reduce((a,x)=>a+x[0]-t0,0)/n,mw=p.reduce((a,x)=>a+x[1],0)/n;
+  let a=0,b=0;for(const x of p){const q=x[0]-t0-mt;a+=q*(x[1]-mw);b+=q*q}
+  return b?Math.max(0,a/b*1000):0;
+}
+const DRIP0=1.5;
+// Atraso entre pedir a parada e o peso firmar, em segundos. Aprende a cada extração parada pelo peso.
+let drip=read("h3.drip",DRIP0);if(!(drip>=.3&&drip<=6))drip=DRIP0;
+let hit=0,stopRate=0;
+function onWeight(raw){
+  const t=Date.now();sc.raw=raw;sc.at=t;
+  if(sc.base&&Math.abs(raw)<.3)sc.base=0;
+  const g=sc.g=raw-sc.base;
+  sc.hist.push([t,g]);while(sc.hist.length&&t-sc.hist[0][0]>4000)sc.hist.shift();
+  drawScale();
+  if($("extract").className)$("extract").lastElementChild.lastElementChild.textContent=dec(g)+" g";
+  // Parada pelo peso: soma ao peso atual o que ainda vai cair. Trancos no copo não contam.
+  const x=cur;
+  if(!x?.g||byWeight||halted||phase!==1||!active||!sc.zero||sc.shot!==x.id)return;
+  const h=sc.hist.filter(p=>t-p[0]<=1000),bump=h.some((p,i)=>i&&Math.abs(p[1]-h[i-1][1])>5),rate=flowRate();
+  hit=!bump&&g+Math.min(8,rate*drip)>=x.g?hit+1:0;
+  if(hit>=3){hit=0;byWeight=true;stopRate=rate;log("INFO",`parada pelo peso: ${dec(g)} g, ${dec(rate)} g/s, atraso ${dec(drip)} s`);halt()}
+}
+// Depois do fim, espera o peso firmar para guardar o resultado e corrigir o atraso.
+function settle(x){
+  if(!weighing()||!sc.zero||sc.shot!==x.id||x.s.every(p=>p[4]==null))return;
+  const rate=stopRate,t0=Date.now();let top=sc.g;
+  const tick=()=>{
+    if(cur)return;
+    const ok=weighing(),lifted=ok&&sc.g<top-1.5,dt=Date.now()-t0;
+    if(ok&&!lifted)top=sc.g;
+    if(ok&&!lifted&&dt<10000&&(dt<3000||flowRate()>.15))return setTimeout(tick,250);
+    x.w=Math.round(top*10)/10;
+    const miss=x.w-x.g;
+    if(x.byWeight&&!lifted&&ok&&rate>.3&&Math.abs(miss)<12){drip=Math.max(.3,Math.min(6,drip+miss/rate*.7));store("h3.drip",drip)}
+    store("h3.shots",shots);listShots();if(shown()===x)draw();
+  };
+  setTimeout(tick,250);
+}
+// Zera na própria balança. Se ela não obedecer, o app desconta o peso do copo.
+async function tare(){
+  if(!sc.cmd)return;
+  sc.zero=false;hit=0;const id=sc.shot=cur?.id||0;
+  try{await scaleSend(0x0D,[0])}catch(e){log("ERRO","zerar balança: "+e.message)}
+  await new Promise(r=>setTimeout(r,900));
+  if(!sc.cmd||sc.shot!==id)return;
+  if(Math.abs(sc.raw)>.5&&Math.abs(sc.raw-sc.base)>.5)sc.base=sc.raw;
+  sc.hist=[];sc.zero=true;drawScale();
+}
+let scaleShown="";
+function drawScale(){
+  const on=weighing(),t=on?dec(sc.g)+" g":"";
+  $("scaleBtn").hidden=!writer&&!sc.cmd;
+  $("scaleBtn").disabled=sc.busy||(on&&active&&phase===1);
+  if(t!==scaleShown||!$("scaleBtn").firstChild){
+    scaleShown=t;
+    if(on){const s=document.createElement("small");s.textContent="zerar";$("scaleBtn").replaceChildren(t,s);$("scaleBtn").setAttribute("aria-label",`Peso ${t}. Toque para zerar`)}
+    else{$("scaleBtn").textContent=sc.busy?"Conectando…":"Balança";$("scaleBtn").setAttribute("aria-label",sc.busy?"Conectando a balança":"Conectar balança")}
+  }
+}
+function scaleSay(t,bad){$("scaleState").textContent=t;$("scaleState").style.color=bad?"var(--bad)":"";if(bad&&!active)$("testInfo").textContent=t}
+function scaleUi(){
+  const on=!!sc.cmd;$("scaleOn").disabled=$("scaleAll").disabled=on||sc.busy;$("scaleTare").disabled=$("scaleOff").disabled=!on;
+  scaleShown="?";drawScale();updateTest();
+}
+function scaleDrop(){
+  if(!sc.cmd&&!sc.busy)return;
+  const was=!!sc.cmd;sc.cmd=null;sc.at=0;sbuf=[];scaleSay(sc.off?"Desconectada.":"A balança desconectou.",!sc.off);scaleUi();
+  if(was&&!sc.off&&active)setTimeout(()=>connectScale(false,true),500);
+}
+async function connectScale(all,again=false){
+  if(sc.cmd||sc.busy)return;
+  if(!navigator.bluetooth)return scaleSay("Este navegador não tem acesso ao Bluetooth.",true);
+  if(!again){
+    try{
+      const d=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:[u16("fff0")]}:{filters:["Basic3","basic3","BASIC3","Basic 3","basic 3","BASIC 3","Timemore","TIMEMORE","timemore","TES016","TES017"].map(namePrefix=>({namePrefix})),optionalServices:[u16("fff0")]});
+      if(/^bc-/i.test(d.name||""))return scaleSay("Esse aparelho é a máquina de café, não a balança.",true);
+      if(d!==sc.dev){sc.dev=d;d.addEventListener("gattserverdisconnected",()=>{if(sc.dev===d)scaleDrop()})}
+    }catch(e){log("ERRO","balança: "+e.name+": "+e.message);return scaleSay(e.name==="NotFoundError"?"Nenhuma balança escolhida.":"Erro ao procurar a balança: "+e.message,e.name!=="NotFoundError")}
+  }
+  sc.busy=true;sc.off=false;sc.base=0;if(!again)sc.zero=false;sc.hist=[];sbuf=[];scaleSay("Conectando a balança…");scaleUi();
+  let problem="";
+  for(let n=1;n<=3&&!sc.cmd;n++)try{
+    const s=await(await sc.dev.gatt.connect()).getPrimaryService(u16("fff0")),nt=await s.getCharacteristic(u16("fff1")),cmd=await s.getCharacteristic(u16("fff2"));
+    if(sc.nt!==nt){sc.nt=nt;nt.addEventListener("characteristicvaluechanged",e=>{const v=e.target.value;scaleFeed(new Uint8Array(v.buffer,v.byteOffset,v.byteLength))})}
+    await nt.startNotifications();
+    await new Promise(r=>setTimeout(r,500));
+    if(sc.dev.gatt.connected===false)throw Error("a balança encerrou a conexão");
+    sc.cmd=cmd;
+    // Gramas e pesagem simples. Não zera ao conectar.
+    try{await scaleSend(6,[0]);await new Promise(r=>setTimeout(r,200));await scaleSend(8,[1,0])}catch(e){log("ERRO","ajuste da balança: "+e.message)}
+  }catch(e){problem=e.message||String(e);log("ERRO","balança: "+problem);if(n<3)await new Promise(r=>setTimeout(r,1000))}
+  sc.busy=false;
+  if(sc.cmd)scaleSay("Conectada: "+(sc.dev.name||"balança"));
+  else{try{sc.dev.gatt.disconnect()}catch{}scaleSay("Não foi possível conectar a balança. Ligue-a, deixe-a perto e feche o app da Timemore. "+problem,true)}
+  scaleUi();
+}
+$("scaleBtn").onclick=()=>sc.cmd?tare():connectScale(false);
+$("scaleOn").onclick=()=>connectScale(false);$("scaleAll").onclick=()=>connectScale(true);$("scaleTare").onclick=()=>tare();
+$("scaleOff").onclick=()=>{sc.off=true;try{sc.dev.gatt.disconnect()}catch{}scaleDrop()};
+let wasWeighing=false;
+setInterval(()=>{const on=weighing();if(on!==wasWeighing){wasWeighing=on;scaleShown="?";drawScale();updateTest();if(cur)draw()}},500);
+// Tela acesa durante o preparo: o perfil e a parada pelo peso precisam do app em execução.
+let lock=null;
+async function keepAwake(on){
+  try{navigator.bluetooth?.setScreenDimEnabled?.(!on)}catch(e){log("INFO","tela acesa: "+e.message)}
+  try{if(on&&!lock)lock=await navigator.wakeLock?.request("screen")||null;else if(!on&&lock){const l=lock;lock=null;await l.release()}if(lock&&!active){const l=lock;lock=null;await l.release()}}catch(e){log("INFO","tela acesa: "+e.message)}
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden){if(active)log("INFO","app em segundo plano durante o preparo")}else{lock=null;if(active)keepAwake(true)}});
 let marks=0;
 $("mark").onclick=()=>log("MARCA","momento "+(++marks));
 $("save").onclick=async()=>{
@@ -708,8 +964,9 @@ $("save").onclick=async()=>{
   if(/iPhone|iPad/.test(navigator.userAgent)&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]})}catch(e){log("ERRO",e.message)}return}
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join("\r\n")],{type:"text/plain"}));a.download="registro-bincoo-h3.txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 show("status",[["Bateria","–"],["Temperatura","–"],["Modo","–"]]);
+drawStages([{b:9,s:10,r:0},{b:6,s:22,r:1}]);
 listRecipes();listShots();layout();updateTest();
-log("INFO","versão 0.11: "+navigator.userAgent);
+log("INFO","versão 0.12: "+navigator.userAgent);
 </script>
 </body>
 </html>
