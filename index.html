@@ -87,7 +87,7 @@ pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding
 </head>
 <body>
 <header>
-<div><h1>Bincoo H3 <small>v0.13</small></h1><p id="state" role="status">Desconectada</p></div>
+<div><h1>Bincoo H3 <small>v0.14</small></h1><p id="state" role="status">Desconectada</p></div>
 <span id="batt" hidden></span>
 <button id="scaleBtn" hidden>Balança</button>
 <button class="main" id="connect">Conectar</button>
@@ -126,6 +126,7 @@ pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding
 </div>
 <div class="line" id="heatRow"><span class="line"><label class="check"><input type="checkbox" id="heat"> <span id="heatText">Aquecer a água até</span></label><span class="line" id="tempBox"><input id="temp" type="number" inputmode="numeric" aria-label="Temperatura em graus" min="60" max="96" value="92"> °C</span></span>
 <span class="line" id="stopBox" hidden><label class="check"><input type="checkbox" id="byWeight"> Parar em</label><span class="line"><input id="grams" type="number" inputmode="decimal" aria-label="Peso para parar, em gramas" min="5" max="150" step="0.1" value="36"> g</span></span></div>
+<label class="check" id="longBox" hidden><input type="checkbox" id="long"> <span>Seguir até eu parar, no máximo 90 s</span></label>
 <label class="check" id="readyBox"><input type="checkbox" id="ready"> <span id="readyText">Tem água na máquina e copo embaixo</span></label>
 </div>
 <div id="right">
@@ -232,9 +233,15 @@ function handle(cmd,d){
   if(d.length===1&&(d[0]===0xDD||d[0]===0xFF)){if(waiting&&waiting.cmd===cmd)waiting.done(d[0]===0xDD);return}
   if(cmd===1&&d.length>=14)battery(d[8]);else if(cmd===6&&d.length>=13)battery(d[10]);
   if(cmd===1&&d.length>=14)show("status",[["Bateria",d[8]+"%"],["Temperatura",d[10]+" °C"],["Modo",mode(d[11])],["Extrações feitas",u32(d,0)],["Situação",d[12]?"Trabalhando":"Parada"],["Carregador",d[9]===2?"Carga completa":d[9]?"Carregando":"Desconectado"],["Agendamento",d[13]?"Ativo":"Nenhum"]]);
-  if(cmd===1&&d.length>=14){idle=d[12]===0;if(idle){phase=0;if(prog&&Date.now()-prog.at>3000)prog=null;setActive(false);endShot()}updateTest();if(idle&&!synced&&!waiting){synced=true;if(!recipe()&&!cleanMode()&&!freeMode())load(d[11])}if(idle&&!waiting)restore()}
+  // Na emenda, "parada" e "concluída" fazem parte da mesma extração.
+  if(joining&&((cmd===1&&d.length>=14&&d[12]===0)||(cmd===6&&d.length>=13&&d[1]===2)))return;
+  if(cmd===6&&d.length>=13){if(d[1]===2)over=true;else if(over){over=long=false;base=0}}
+  if(cmd===6&&d.length>=13&&base){d=Array.from(d);d[7]=Math.min(255,d[7]+base)}
+  if(cmd===1&&d.length>=14){idle=d[12]===0;if(idle){phase=0;if(Date.now()-longAt>3000){long=false;base=0}if(prog&&Date.now()-prog.at>3000)prog=null;setActive(false);endShot()}updateTest();if(idle&&!synced&&!waiting){synced=true;if(!recipe()&&!cleanMode()&&!freeMode())load(d[11])}if(idle&&!waiting)restore()}
   else if(cmd===6&&d.length>=13){
+    if(joining===2&&d[1]===1)joining=0;
     phase=d[1];setActive(phase!==2);if(!isClean(d))liveStep(d);isClean(d)?cleanStep(d):sample(d);if(isClean(d))liveStep(d);
+    if(long&&!joining&&!base&&phase===1&&d[0]===2&&!cleaning&&d[7]>=JOIN_AT)join(d[7]);
     $("extract").className=!isClean(d)&&weighing()?"four":"";
     if(!isClean(d))show("extract",[["Tempo",d[7]+" s"],["Água",d[5]+" °C"],["Fase",{0:"Aquecendo",1:"Extraindo",2:"Concluída"}[d[1]]||`Código ${d[1]}`],...(weighing()?[["Peso",dec(sc.g)+" g"]]:[])]);
   }
@@ -261,7 +268,7 @@ async function send(cmd,data,ms=3000){
   log("RESULTADO",r===true?"aceito (dd)":r===false?"recusado (ff)":"sem confirmação");
   return r;
 }
-function drop(){writer=notifier=null;buf=[];spoke=false;if(waiting)waiting.done(null);alarm=idle=starting=synced=false;loading=0;setActive(false);live=null;cleaning=false;cleanEnd=0;endShot(true);updateTest();for(const b of["disconnect","off"])$(b).disabled=true;$("connect").disabled=$("connectAll").disabled=false;$("connect").hidden=false;$("batt").hidden=true;drawScale()}
+function drop(){joining=0;writer=notifier=null;buf=[];spoke=false;if(waiting)waiting.done(null);alarm=idle=starting=synced=false;loading=0;setActive(false);live=null;cleaning=false;cleanEnd=0;endShot(true);updateTest();for(const b of["disconnect","off"])$(b).disabled=true;$("connect").disabled=$("connectAll").disabled=false;$("connect").hidden=false;$("batt").hidden=true;drawScale()}
 // Com um preparo em andamento, tenta voltar sozinho para a mesma máquina.
 let leaving=false;
 async function connect(all,again=false){
@@ -357,6 +364,7 @@ const cleanMode=()=>$("mode").value==="5";
 const freeMode=()=>$("mode").value==="6";
 // O perfil livre roda sobre o modo Pressão manual da máquina.
 const machineMode=()=>freeMode()?2:Number($("mode").value);
+const longMode=()=>machineMode()===2&&!cleanMode()&&$("long").checked;
 const MAX_STAGES=6;
 let steps=[];
 // Cada etapa: pressão no fim dela, duração e se chega lá em rampa ou direto.
@@ -390,18 +398,19 @@ function updateTest(){
   $("readyText").textContent=clean?"Tem água, copo grande embaixo e nenhum café":"Tem água na máquina e copo embaixo";$("readyBox").hidden=editing||dry;
   $("cleanInfo").textContent=dry?"Esvazie o reservatório e deixe o copo embaixo. Esta opção só começa na máquina: aperte o botão dela 3 vezes seguidas. Com o app conectado, você acompanha e pode parar por aqui.":"Encha o reservatório, tire o café do filtro e ponha um copo grande embaixo. A água sai sem aquecer, a 9 bar, por até 60 s.";
   $("start").textContent=clean?"Iniciar limpeza":"Iniciar";$("grid").className=three?"three":free?"free":"one";for(const e of $("grid").querySelectorAll("[data-m]"))e.hidden=(e.dataset.m==="3")!==three;for(const id of["barLabel","timeLabel","bar","time"])$(id).hidden=three||free;
+  $("longBox").hidden=clean||machineMode()!==2||editing;$("time").disabled=longMode();const far=longMode();
   const sum=num("pre")+(three?num("t1")+num("t2")+num("t3"):free?stageSum(steps):num("time"));
   $("barLabel").textContent=$("mode").value==="2"?"Máxima (bar)":"Pressão (bar)";
-  $("total").textContent=Number.isNaN(sum)?"":three?`Total: ${sum} s`:`Total: ${sum} s${num("water")?", mais uns segundos para molhar":""}`;
+  $("total").textContent=far?"Total: até 90 s":Number.isNaN(sum)?"":!three&&sum>=60?"Total: 60 s, o limite da máquina":three?`Total: ${sum} s`:`Total: ${sum} s${num("water")?", mais uns segundos para molhar":""}`;
   $("mode").disabled=$("recipe").disabled=!!loading||starting;
   $("tempBox").classList.toggle("off",!$("heat").checked);
   if(!clean)recipeState();
-  const why=!writer?"Conecte a máquina.":loading?"Lendo os ajustes da máquina…":starting?"Iniciando…":alarm?"Há um alerta ativo na máquina.":active?(cleaning?"Limpeza em andamento.":"Preparo em andamento."):undo?"Devolvendo os ajustes da máquina…":dry?"Comece pelo botão da máquina: 3 toques seguidos.":!idle?"Aguardando a máquina ficar livre. Depois de um preparo, leva uns 20 segundos.":!valid()?(free?"Corrija os valores. Use números inteiros: 3 a 12 bar, 0 a 10 ml, espera até 10 s e 60 a 96 °C.":three?"Corrija os valores. Use números inteiros: 3 a 12 bar, pré-infusão até 10 s e 60 a 96 °C.":"Corrija os valores. Use números inteiros: 0 a 10 ml, espera até 10 s, 6 a 12 bar, 10 a 60 s e 60 a 96 °C."):free&&stageSum(steps)<10?"As etapas precisam somar pelo menos 10 s.":(three||free)&&sum>60?"O total vai até 60 s. Acima disso, a máquina corta as últimas etapas.":!$("ready").checked?(unread?"Não consegui ler os ajustes da máquina. Confira os valores. ":"")+"Confirme que há água e copo.":"";
-  $("testInfo").textContent=done&&!active&&!formShown()?"Toque em Novo preparo para voltar aos ajustes.":why||($("byWeight").checked&&!clean&&!weighing()?"Balança desconectada: vai parar só no tempo.":free?"Pronta. Deixe este app aberto na tela até o fim.":"Pronta para iniciar.");
+  const why=!writer?"Conecte a máquina.":loading?"Lendo os ajustes da máquina…":starting?"Iniciando…":alarm?"Há um alerta ativo na máquina.":active?(cleaning?"Limpeza em andamento.":"Preparo em andamento."):undo?"Devolvendo os ajustes da máquina…":dry?"Comece pelo botão da máquina: 3 toques seguidos.":!idle?"Aguardando a máquina ficar livre. Depois de um preparo, leva uns 20 segundos.":!valid()?(free?"Corrija os valores. Use números inteiros: 3 a 12 bar, 0 a 10 ml, espera até 10 s e 60 a 96 °C.":three?"Corrija os valores. Use números inteiros: 3 a 12 bar, pré-infusão até 10 s e 60 a 96 °C.":"Corrija os valores. Use números inteiros: 0 a 10 ml, espera até 10 s, 6 a 12 bar, 10 a 60 s e 60 a 96 °C."):free&&stageSum(steps)<10?"As etapas precisam somar pelo menos 10 s.":(three||free)&&sum>(far?LONG_MAX:60)?far?"O total vai até 90 s.":"O total vai até 60 s. Acima disso, a máquina corta as últimas etapas.":!$("ready").checked?(unread?"Não consegui ler os ajustes da máquina. Confira os valores. ":"")+"Confirme que há água e copo.":"";
+  $("testInfo").textContent=done&&!active&&!formShown()?"Toque em Novo preparo para voltar aos ajustes.":why||($("byWeight").checked&&!clean&&!weighing()&&!far?"Balança desconectada: vai parar só no tempo.":far?"Pare quando quiser"+($("byWeight").checked&&weighing()?" ou deixe chegar ao peso":"")+". Perto dos 58 s, a bomba para por um instante e volta. Deixe o app aberto.":free?"Pronta. Deixe este app aberto na tela até o fim.":"Pronta para iniciar.");
   $("start").disabled=!!why;$("stop").disabled=!writer;
   if(!shown())draw();
 }
-for(const id of["temp","pre","water","bar","time","t1","p1","t2","p2","t3","p3","ready","heat","wet","dry","byWeight","grams"])$(id).addEventListener("input",()=>{done=null;layout();updateTest()});
+for(const id of["temp","pre","water","bar","time","t1","p1","t2","p2","t3","p3","ready","long","heat","wet","dry","byWeight","grams"])$(id).addEventListener("input",()=>{done=null;layout();updateTest()});
 $("mode").onchange=()=>{$("wet").checked=true;editing=false;const own=freeMode()?recipes.find(x=>x.mode===6)?.id||"":"";listRecipes(own);pick(!!own);load(Number($("mode").value))};
 let run=0;
 // Limpeza. O programa da máquina é 9 bar por 60 s, sem aquecer, e só começa com 3 toques no botão dela:
@@ -420,13 +429,13 @@ function follow(l,t){
   if(prog.t0==null){prog.t0=t;prog.begun=Date.now()}
   const e=t-prog.t0,[i]=stageAt(prog.pts,e);
   if(i!==l.stage){l.stage=i;l.hand=false}
-  if(l.hand||l.busy)return;
+  if(l.hand||l.busy||joining===1)return;
   const want=Math.min(l.max,targetAt(prog.pts,e));
   if(want!==l.sent){l.goal=want;l.error="";sendLive()}
 }
 function liveStep(d){
   if(!active||cleaning||d[0]!==2){if(live){live=null;layout()}return}
-  if(prog?.begun&&Date.now()-prog.begun>75000)prog=null;
+  if(prog?.begun&&Date.now()-prog.begun>110000)prog=null;
   if(!live){live={stage:-1,hand:false,main:false,moved:false,goal:null,sent:null,max:null,same:0,last:-1,at:0,busy:false,error:""};layout();
     // De volta depois de uma queda, com o perfil já em andamento.
     if(prog&&prog.t0!=null&&phase===1&&d[7]>=prog.t0)Object.assign(live,{main:true,moved:true,max:prog.max,goal:d[2],sent:d[2]})}
@@ -459,17 +468,45 @@ async function sendLive(){
   drawLive();if(l.busy)return;
   l.busy=true;
   // Toques rápidos viram um só pedido, com o último valor.
-  while(live===l&&active&&my===run&&l.goal!==l.sent&&!l.error){
+  while(live===l&&active&&my===run&&joining!==1&&l.goal!==l.sent&&!l.error){
     const want=l.goal,p=plan[2]||[2,0,0,0,30,92];
     if(!prog||l.hand)await new Promise(r=>setTimeout(r,150));
     if(want!==l.goal)continue;
-    if(live!==l||!active||my!==run||phase!==1)break;
+    if(live!==l||!active||my!==run||phase!==1||joining===1)break;
     let ok=null;
     try{ok=await send(CMD.SET,[2,p[1],p[2],want,p[4],p[5]],1500)}catch(e){log("ERRO",e.message)}
     if(live!==l||my!==run)break;
     if(ok===true){l.sent=want;l.at=Date.now()}else{l.goal=l.sent;l.error="A máquina não confirmou a mudança"}
   }
   l.busy=false;drawLive();
+}
+// Extração longa. A máquina encerra aos 60 s, contando molhar e esperar. Pouco antes, o app a encerra,
+// libera e inicia outra sem molhar nem esperar, com o tempo que falta para o teto. A partir daí a máquina
+// termina sozinha no teto, mesmo sem o app. Se algo falhar no meio, ela fica parada.
+const LONG_MAX=90,JOIN_AT=57;
+let longAt=0,over=false,long=false,joining=0,base=0;
+async function join(t){
+  const l=live,my=run,p=plan[2],at=Date.now(),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  long=false;if(!l?.main||!l.max||!p)return;
+  joining=1;
+  const go=()=>my===run&&writer&&!alarm&&joining===1;
+  const step=async(cmd,data)=>{while(waiting&&go())await sleep(20);return go()&&await send(cmd,data,1500)===true&&go()};
+  let ok=false;
+  try{
+    // O primeiro pedido encerra; o segundo tira a máquina da tela de fim e a deixa livre.
+    ok=await step(CMD.RUN,[2,0,0])&&await step(CMD.RUN,[2,0,0]);
+    if(ok){
+      const next=t+Math.ceil((Date.now()-at)/1000);
+      ok=await step(CMD.SET,[2,0,0,l.max,Math.max(10,LONG_MAX-next),p[5]]);
+      if(ok){base=next;ok=await step(CMD.RUN,[2,0,1])}
+    }
+  }catch(e){log("ERRO","continuar: "+e.message);ok=false}
+  if(my!==run||!joining)return;
+  if(!ok){joining=0;log("INFO","não continuou além dos 60 s");return}
+  joining=2;l.sent=l.max;l.at=Date.now();log("INFO",`continuação aceita em ${Date.now()-at} ms`);
+  setTimeout(()=>{if(my===run)joining=0},2500);
+  // A nova etapa começa na pressão máxima da extração. Volta logo à pressão do momento.
+  await sleep(300);if(live===l&&my===run&&active&&l.goal!==l.sent)sendLive();
 }
 const isClean=d=>cleaning||d[0]===5;
 let undo=null,cleanEnd=0;
@@ -512,10 +549,12 @@ async function restore(){
   if(cleaning&&Date.now()-cleanAt<3000)return;
   if(cleaning){cleaning=false;cleanEnd=0;layout();updateTest()}
   if(undo||starting||loading||!writer)return;
-  const old=read("h3.undo",null);if(!Array.isArray(old))return;
+  // Depois de uma extração longa, o modo manual volta aos ajustes escolhidos.
+  const key=Array.isArray(read("h3.undo",null))?"h3.undo":"h3.undo2",m=key==="h3.undo"?3:2;
+  const old=read(key,null);if(!Array.isArray(old)||(m===2&&Date.now()-longAt<3000))return;
   undo=old;updateTest();
   let ok=false;
-  try{ok=await send(CMD.SET_STAGES,old)===true;if(ok){plan[3]=old;localStorage.removeItem("h3.undo")}}catch(e){log("ERRO","devolver ajustes: "+e.message)}
+  try{ok=await send(m===3?CMD.SET_STAGES:CMD.SET,old)===true;if(ok){plan[m]=old;localStorage.removeItem(key)}}catch(e){log("ERRO","devolver ajustes: "+e.message)}
   // Ajustes que a máquina repetir logo depois não mudam a tela.
   setTimeout(()=>{undo=null;updateTest()},ok?400:3000);
 }
@@ -524,17 +563,19 @@ $("start").onclick=async()=>{
   if(cleanMode())return startClean();
   const m=machineMode(),free=freeMode()?steps.map(x=>({...x})):null,my=++run,heat=$("heat").checked?1:0;
   starting=true;$("ready").checked=false;done=null;editing=false;layout();updateTest();
-  prog=null;
-  const name=recipe()?.name||(free?"Perfil livre":""),bar=free?Math.max(6,...free.map(x=>x.b)):num("bar"),time=free?stageSum(free):num("time");
+  prog=null;base=0;over=false;joining=0;const far=longMode();long=false;
+  const name=recipe()?.name||(free?"Perfil livre":""),bar=free?Math.max(6,...free.map(x=>x.b)):num("bar"),time=far?60:free?stageSum(free):num("time");
   let msg="";
   try{
     if(free){plan[2]=null;if(await send(CMD.SELECT,[2])===true)for(let i=0;i<20&&!plan[2]&&my===run;i++)await new Promise(r=>setTimeout(r,100))}
     if(my!==run)throw Error("início cancelado");
+    if(far){longAt=Date.now();store("h3.undo2",[2,num("pre"),num("water"),bar,Math.max(10,Math.min(60,free?stageSum(free):num("time"))),num("temp")])}
+    else if(m===2)localStorage.removeItem("h3.undo2");
     const set=m===3?await send(CMD.SET_STAGES,[num("pre"),num("temp"),...[1,2,3].flatMap(i=>[num("t"+i),num("p"+i)])]):await send(CMD.SET,[m,num("pre"),num("water"),bar,time,num("temp")]);
     if(set===true)plan[m]=m===3?[num("pre"),num("temp"),...[1,2,3].flatMap(i=>[num("t"+i),num("p"+i)])]:[m,num("pre"),num("water"),bar,time,num("temp")];
     if(set!==true)msg="A máquina não aceitou os ajustes. Nada foi iniciado.";
     else if(my===run&&!alarm){
-      const ok=await send(CMD.RUN,[m,heat,1]);if(ok===true&&my===run){if(free)prog={pts:free,max:bar,t0:null,at:Date.now()};phase=1;setActive(true);startedWith=name}
+      const ok=await send(CMD.RUN,[m,heat,1]);if(ok===true&&my===run){if(free)prog={pts:free,max:bar,t0:null,at:Date.now()};if(far){long=true;longAt=Date.now();$("long").checked=false}phase=1;setActive(true);startedWith=name}
       if(my===run)msg=ok===true?"Pedido de início aceito.":"A máquina não confirmou o início. Confira nela e use Parar se precisar.";
     }
   }catch(e){log("ERRO",e.message);msg="Falha ao enviar: "+e.message}
@@ -543,7 +584,7 @@ $("start").onclick=async()=>{
 // Parar passa na frente de qualquer envio e tenta de novo se não houver confirmação.
 $("stop").onclick=()=>halt();
 async function halt(){
-  halted=active;prog=null;run++;const m=cleanMode()?3:machineMode(),was=active;let ok=false;
+  halted=active;prog=null;long=false;joining=0;run++;const m=cleanMode()?3:machineMode(),was=active;let ok=false;
   for(let i=0;i<3&&!ok&&writer;i++){
     if(waiting)waiting.done(null);
     await new Promise(r=>setTimeout(r));
@@ -672,12 +713,13 @@ function sample(d){
   const t=d[7],last=cur&&cur.s[cur.s.length-1];
   if(last&&t<last[0])endShot();
   // A mesma extração continua depois de uma queda da conexão.
-  if(!cur&&resume&&Date.now()-resume.at<75000&&resume.x.mode===d[0]&&t>=resume.x.s[resume.x.s.length-1][0]){cur=resume.x;delete cur.cut;shots=shots.filter(x=>x!==cur);done=null;hover=-1;halted=false}
+  if(!cur&&resume&&Date.now()-resume.at<100000&&resume.x.mode===d[0]&&t>=resume.x.s[resume.x.s.length-1][0]){cur=resume.x;delete cur.cut;shots=shots.filter(x=>x!==cur);done=null;hover=-1;halted=false}
   resume=null;
   if(!cur){
     cur={id:newId(),at:Date.now(),mode:d[0],name:startedWith,plan:plan[d[0]]?Array.from(plan[d[0]]):null,tt:d[4],s:[]};
     startedWith="";done=null;hover=-1;halted=false;byWeight=false;
     if($("byWeight").checked&&!cleanMode())cur.g=num("grams");
+    if(long)cur.long=true;
     if(weighing())tare();
   }
   const pt=[t,d[3]/10,aim(d),d[5],...(weighing()&&sc.zero?[Math.round(sc.g*10)/10]:[])];
@@ -773,7 +815,7 @@ function draw(){
   const s=x.s,end=s[s.length-1],at=s[hover]||null,now=at||end;
   const planned=x.plan?(x.mode>=3?x.plan[0]+x.plan[2]+x.plan[4]+x.plan[6]:x.plan[1]+x.plan[4]):0;
   const tMax=Math.max(10,end[0],live?planned:0),stages=stagesOf(x.mode,x.plan,s);
-  $(hist?"histTitle":"shotTitle").textContent=live?`Ao vivo: ${shotName(x)}${x.g?weighing()?`, para em ${gr(x.g)} g`:". Balança desconectada: vai parar só no tempo":""}`:`${shotName(x)}, ${when(x.at)}, ${end[0]} s${x.w!=null?`, ${gr(x.w)} g${x.g?` (alvo ${gr(x.g)})`:""}`:""}${x.cut?", conexão perdida antes do fim":x.byWeight?`, parou no peso`:x.halted?", parada pelo app":end[0]<planned-2?`, terminou antes dos ${planned} s previstos`:""}${x.lost?". O navegador não deixou guardar":""}`;
+  $(hist?"histTitle":"shotTitle").textContent=live?`Ao vivo: ${shotName(x)}${x.g?weighing()?`, para em ${gr(x.g)} g`:". Balança desconectada: vai parar só no tempo":""}`:`${shotName(x)}, ${when(x.at)}, ${end[0]} s${x.w!=null?`, ${gr(x.w)} g${x.g?` (alvo ${gr(x.g)})`:""}`:""}${x.cut?", conexão perdida antes do fim":x.byWeight?`, parou no peso`:x.halted?", parada pelo app":end[0]<planned-2&&!x.long?`, terminou antes dos ${planned} s previstos`:""}${x.lost?". O navegador não deixou guardar":""}`;
   const max=Math.max(...s.map(p=>p[1])),hi=Math.max(12,Math.ceil(max/2)*2),temps=[...s.map(p=>p[3]),x.tt];
   legend("legP",[["Pressão real",dec(now[1])+" bar","var(--press)"],["Ajustada",now[2]+" bar","var(--press)",true]]);
   plot("plotP",{h:hP,lo:0,hi,ticks:Array.from({length:hi/2+1},(_,i)=>i*2).filter(v=>hP>=150||v%4===0),tMax,stages,names:true,live,at,
@@ -975,7 +1017,7 @@ $("save").onclick=async()=>{
 show("status",[["Bateria","–"],["Temperatura","–"],["Modo","–"]]);
 drawStages([{b:9,s:10,r:0},{b:6,s:22,r:1}]);
 listRecipes();listShots();layout();updateTest();
-log("INFO","versão 0.13: "+navigator.userAgent);
+log("INFO","versão 0.14: "+navigator.userAgent);
 </script>
 </body>
 </html>
