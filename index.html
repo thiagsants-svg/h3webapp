@@ -87,7 +87,7 @@ pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding
 </head>
 <body>
 <header>
-<div><h1>Bincoo H3 <small>v0.14</small></h1><p id="state" role="status">Desconectada</p></div>
+<div><h1>Bincoo H3 <small>v0.15</small></h1><p id="state" role="status">Desconectada</p></div>
 <span id="batt" hidden></span>
 <button id="scaleBtn" hidden>Balança</button>
 <button class="main" id="connect">Conectar</button>
@@ -239,9 +239,9 @@ function handle(cmd,d){
   if(cmd===6&&d.length>=13&&base){d=Array.from(d);d[7]=Math.min(255,d[7]+base)}
   if(cmd===1&&d.length>=14){idle=d[12]===0;if(idle){phase=0;if(Date.now()-longAt>3000){long=false;base=0}if(prog&&Date.now()-prog.at>3000)prog=null;setActive(false);endShot()}updateTest();if(idle&&!synced&&!waiting){synced=true;if(!recipe()&&!cleanMode()&&!freeMode())load(d[11])}if(idle&&!waiting)restore()}
   else if(cmd===6&&d.length>=13){
-    if(joining===2&&d[1]===1)joining=0;
+    if(joining===2&&d[1]===1){joining=0;if(live)live.rest=false}
     phase=d[1];setActive(phase!==2);if(!isClean(d))liveStep(d);isClean(d)?cleanStep(d):sample(d);if(isClean(d))liveStep(d);
-    if(long&&!joining&&!base&&phase===1&&d[0]===2&&!cleaning&&d[7]>=JOIN_AT)join(d[7]);
+    if(phase===1&&d[0]===2&&!cleaning&&!joining&&live?.main){pauseAt(d[7]);if(long&&!joining&&!live.pause&&d[7]-base>=JOIN_AT&&d[7]<LONG_MAX-5)join(d[7])}
     $("extract").className=!isClean(d)&&weighing()?"four":"";
     if(!isClean(d))show("extract",[["Tempo",d[7]+" s"],["Água",d[5]+" °C"],["Fase",{0:"Aquecendo",1:"Extraindo",2:"Concluída"}[d[1]]||`Código ${d[1]}`],...(weighing()?[["Peso",dec(sc.g)+" g"]]:[])]);
   }
@@ -372,20 +372,29 @@ function drawStages(list){
   if(list)steps=list.map(x=>({...x}));
   const box=$("pts"),lab=t=>{const e=document.createElement("span");e.textContent=t;return e};
   box.style.gridTemplateColumns=`22px repeat(${steps.length},minmax(0,1fr))`;
-  const inp=(id,name,i,min,max,k)=>{const e=document.createElement("input");Object.assign(e,{id:id+i,type:"number",inputMode:"numeric",min,max,value:steps[i][k]});e.setAttribute("aria-label",`Etapa ${i+1}: ${name}`);e.oninput=()=>{steps[i][k]=e.valueAsNumber;done=null;layout();updateTest()};return e};
-  box.replaceChildren(lab("bar"),...steps.map((_,i)=>inp("b","pressão em bar",i,3,12,"b")),lab("s"),...steps.map((_,i)=>inp("s","tempo em segundos",i,1,60,"s")),lab(""),...steps.map((x,i)=>{
+  const inp=(id,name,i,min,max,k)=>{const e=document.createElement("input");if(k==="b")e.classList.add("bars");Object.assign(e,{id:id+i,type:"number",inputMode:"numeric",min,max,value:steps[i][k]});e.setAttribute("aria-label",`Etapa ${i+1}: ${name}`);e.oninput=()=>{steps[i][k]=e.valueAsNumber;markPauses();done=null;layout();updateTest()};return e};
+  box.replaceChildren(lab("bar"),...steps.map((_,i)=>inp("b","pressão em bar, 0 para pausa",i,0,12,"b")),lab("s"),...steps.map((_,i)=>inp("s","tempo em segundos",i,1,60,"s")),lab(""),...steps.map((x,i)=>{
     const e=document.createElement("button");e.textContent=x.r?"Rampa":"Direto";e.setAttribute("aria-label",`Etapa ${i+1}: ${x.r?"rampa até a pressão":"direto para a pressão"}. Toque para trocar.`);
     e.onclick=()=>{x.r=x.r?0:1;done=null;drawStages();layout();updateTest();$("pts").children[2*steps.length+3+i].focus()};return e}));
+  markPauses();
   $("ptDel").disabled=steps.length<2;$("ptAdd").disabled=steps.length>=MAX_STAGES;
 }
-$("ptAdd").onclick=()=>{const x=steps[steps.length-1];drawStages([...steps,{b:x.b||6,s:5,r:0}]);done=null;layout();updateTest()};
+// 0 bar é pausa: bomba parada. Entre 0 e 3 bar a máquina não regula.
+function markPauses(){
+  steps.forEach((x,i)=>{const e=$("b"+i),b=$("pts").children[2*steps.length+3+i],p=x.b===0;e.setCustomValidity(x.b>0&&x.b<LIVE_MIN?"De 3 a 12 bar, ou 0 para pausa":"");b.disabled=p;b.textContent=p?"Pausa":x.r?"Rampa":"Direto"});
+}
+function pauseOk(list){
+  const last=list.map(x=>x.b).lastIndexOf(0);if(last<0)return true;
+  return list[0].b>0&&last<list.length-1&&list.every((x,i)=>x.b!==0||(x.s<=10&&list[i-1].b!==0))&&stageSum(list.slice(last+1))>=10;
+}
+$("ptAdd").onclick=()=>{const x=steps[steps.length-1];drawStages([...steps,{b:x.b||9,s:5,r:0}]);done=null;layout();updateTest()};
 $("ptDel").onclick=()=>{drawStages(steps.slice(0,-1));done=null;layout();updateTest()};
 const stageSum=list=>list.reduce((a,x)=>a+x.s,0);
 function stageAt(list,t){let i=0;while(i<list.length-1&&t>=list[i].s){t-=list[i].s;i++}return[i,t]}
 // Pressão do perfil no segundo t. A rampa anda em bar inteiro, o menor passo que a máquina aceita.
 function targetAt(list,t){
-  const[i,u]=stageAt(list,t),x=list[i],from=i?list[i-1].b:LIVE_MIN;
-  return x.r?Math.round(from+(x.b-from)*Math.min(1,(u+1)/x.s)):x.b;
+  const[i,u]=stageAt(list,t),x=list[i],from=i?Math.max(LIVE_MIN,list[i-1].b):LIVE_MIN;
+  return x.r&&x.b?Math.round(from+(x.b-from)*Math.min(1,(u+1)/x.s)):x.b;
 }
 const fields=()=>cleanMode()?[]:freeMode()?["temp","pre","water",...steps.flatMap((_,i)=>["b"+i,"s"+i])]:["temp","pre",...($("mode").value==="3"?["t1","p1","t2","p2","t3","p3"]:["water","bar","time"])];
 // A máquina corrige sozinha valores fora dos limites. O app só envia inteiros dentro deles.
@@ -405,7 +414,7 @@ function updateTest(){
   $("mode").disabled=$("recipe").disabled=!!loading||starting;
   $("tempBox").classList.toggle("off",!$("heat").checked);
   if(!clean)recipeState();
-  const why=!writer?"Conecte a máquina.":loading?"Lendo os ajustes da máquina…":starting?"Iniciando…":alarm?"Há um alerta ativo na máquina.":active?(cleaning?"Limpeza em andamento.":"Preparo em andamento."):undo?"Devolvendo os ajustes da máquina…":dry?"Comece pelo botão da máquina: 3 toques seguidos.":!idle?"Aguardando a máquina ficar livre. Depois de um preparo, leva uns 20 segundos.":!valid()?(free?"Corrija os valores. Use números inteiros: 3 a 12 bar, 0 a 10 ml, espera até 10 s e 60 a 96 °C.":three?"Corrija os valores. Use números inteiros: 3 a 12 bar, pré-infusão até 10 s e 60 a 96 °C.":"Corrija os valores. Use números inteiros: 0 a 10 ml, espera até 10 s, 6 a 12 bar, 10 a 60 s e 60 a 96 °C."):free&&stageSum(steps)<10?"As etapas precisam somar pelo menos 10 s.":(three||free)&&sum>(far?LONG_MAX:60)?far?"O total vai até 90 s.":"O total vai até 60 s. Acima disso, a máquina corta as últimas etapas.":!$("ready").checked?(unread?"Não consegui ler os ajustes da máquina. Confira os valores. ":"")+"Confirme que há água e copo.":"";
+  const why=!writer?"Conecte a máquina.":loading?"Lendo os ajustes da máquina…":starting?"Iniciando…":alarm?"Há um alerta ativo na máquina.":active?(cleaning?"Limpeza em andamento.":"Preparo em andamento."):undo?"Devolvendo os ajustes da máquina…":dry?"Comece pelo botão da máquina: 3 toques seguidos.":!idle?"Aguardando a máquina ficar livre. Depois de um preparo, leva uns 20 segundos.":!valid()?(free?"Corrija os valores. Use números inteiros: 3 a 12 bar (0 para pausa), 0 a 10 ml, espera até 10 s e 60 a 96 °C.":three?"Corrija os valores. Use números inteiros: 3 a 12 bar, pré-infusão até 10 s e 60 a 96 °C.":"Corrija os valores. Use números inteiros: 0 a 10 ml, espera até 10 s, 6 a 12 bar, 10 a 60 s e 60 a 96 °C."):free&&!pauseOk(steps)?"A pausa (0 bar) fica entre duas etapas, dura até 10 s e pede pelo menos 10 s de etapas depois dela.":free&&stageSum(steps)<10?"As etapas precisam somar pelo menos 10 s.":(three||free)&&sum>(far?LONG_MAX:60)?far?"O total vai até 90 s.":"O total vai até 60 s. Acima disso, a máquina corta as últimas etapas.":!$("ready").checked?(unread?"Não consegui ler os ajustes da máquina. Confira os valores. ":"")+"Confirme que há água e copo.":"";
   $("testInfo").textContent=done&&!active&&!formShown()?"Toque em Novo preparo para voltar aos ajustes.":why||($("byWeight").checked&&!clean&&!weighing()&&!far?"Balança desconectada: vai parar só no tempo.":far?"Pare quando quiser"+($("byWeight").checked&&weighing()?" ou deixe chegar ao peso":"")+". Perto dos 58 s, a bomba para por um instante e volta. Deixe o app aberto.":free?"Pronta. Deixe este app aberto na tela até o fim.":"Pronta para iniciar.");
   $("start").disabled=!!why;$("stop").disabled=!writer;
   if(!shown())draw();
@@ -426,10 +435,10 @@ let live=null;
 // O tempo total fica programado na máquina, que encerra sozinha mesmo sem o app.
 let prog=null;
 function follow(l,t){
-  if(prog.t0==null){prog.t0=t;prog.begun=Date.now()}
+  if(prog.t0==null){prog.t0=t<2?0:t;prog.begun=Date.now()}
   const e=t-prog.t0,[i]=stageAt(prog.pts,e);
   if(i!==l.stage){l.stage=i;l.hand=false}
-  if(l.hand||l.busy||joining===1)return;
+  if(l.hand||l.busy||joining||l.pause||!prog.pts[i].b)return;
   const want=Math.min(l.max,targetAt(prog.pts,e));
   if(want!==l.sent){l.goal=want;l.error="";sendLive()}
 }
@@ -438,29 +447,30 @@ function liveStep(d){
   if(prog?.begun&&Date.now()-prog.begun>110000)prog=null;
   if(!live){live={stage:-1,hand:false,main:false,moved:false,goal:null,sent:null,max:null,same:0,last:-1,at:0,busy:false,error:""};layout();
     // De volta depois de uma queda, com o perfil já em andamento.
-    if(prog&&prog.t0!=null&&phase===1&&d[7]>=prog.t0)Object.assign(live,{main:true,moved:true,max:prog.max,goal:d[2],sent:d[2]})}
+    if(prog&&prog.t0!=null&&phase===1&&d[7]>=prog.t0)Object.assign(live,{main:true,moved:true,max:prog.max,goal:d[2]||prog.max,sent:d[2]||prog.max})}
   const l=live,bar=d[2];
   if(phase===1){
     // Molhando, a máquina informa 3 bar; na espera, 0; depois sobe a partir de 1.
     if(bar!==3)l.moved=true;
     if(!l.main&&l.moved&&bar>0){l.main=true;l.max=prog?prog.max:plan[2]?plan[2][3]:null;l.goal=l.sent=l.max}
+    l.pause=l.main&&bar===0;
     l.same=bar===l.last?l.same+1:0;l.last=bar;
     // Pressão mudada pelo anel da máquina: o app acompanha.
-    if(l.main&&l.max&&!l.busy&&l.same>=2&&bar!==l.goal&&Date.now()-l.at>4000){l.goal=l.sent=bar;l.hand=true}
+    if(l.main&&l.max&&!l.busy&&l.same>=2&&bar>0&&bar!==l.goal&&Date.now()-l.at>4000){l.goal=l.sent=bar;l.hand=true}
     if(l.main&&prog)follow(l,d[7]);
   }
   drawLive();
 }
 function drawLive(){
   const l=live;if(!l)return;
-  const on=l.main&&l.max;
-  $("goal").textContent=on?`${l.goal} bar`:"Pressão";
-  $("liveInfo").textContent=l.error||(on?prog?`etapa ${l.stage+1} de ${prog.pts.length}${l.hand?`, ajuste seu${l.stage<prog.pts.length-1?" até a próxima":""}`:""}`:`máximo desta extração: ${l.max} bar`:l.main?"Sem os ajustes da máquina, não dá para controlar":phase===0?"Aquecendo. O controle libera depois da espera":l.moved?"Na espera. O controle libera em seguida":"Molhando o café. O controle libera depois da espera");
+  const rest=l.pause||(prog&&joining&&l.rest),on=l.main&&l.max&&!rest;
+  $("goal").textContent=rest?"Pausa":on?`${l.goal} bar`:"Pressão";
+  $("liveInfo").textContent=l.error||(rest?`Volta a ${l.goal} bar em seguida`:on?prog?`etapa ${l.stage+1} de ${prog.pts.length}${l.hand?`, ajuste seu${l.stage<prog.pts.length-1?" até a próxima":""}`:""}`:`máximo desta extração: ${l.max} bar`:l.main?"Sem os ajustes da máquina, não dá para controlar":phase===0?"Aquecendo. O controle libera depois da espera":l.moved?"Na espera. O controle libera em seguida":"Molhando o café. O controle libera depois da espera");
   $("less").disabled=!on||l.goal<=LIVE_MIN;$("more").disabled=!on||l.goal>=l.max;
 }
 async function nudge(step){
   const l=live;
-  if(!l||!l.main||!l.max||!active||!writer)return;
+  if(!l||!l.main||!l.max||l.pause||joining||!active||!writer)return;
   l.goal=Math.max(Math.min(LIVE_MIN,l.max),Math.min(l.max,l.goal+step));l.hand=true;l.error="";sendLive();
 }
 async function sendLive(){
@@ -485,10 +495,21 @@ async function sendLive(){
 // termina sozinha no teto, mesmo sem o app. Se algo falhar no meio, ela fica parada.
 const LONG_MAX=90,JOIN_AT=57;
 let longAt=0,over=false,long=false,joining=0,base=0;
-async function join(t){
+// Pausa do perfil: também é uma emenda. A máquina só para a bomba no meio ao começar uma extração
+// com espera; o app encerra a etapa e inicia a seguinte com a espera que falta.
+function pauseAt(t){
+  if(!prog||prog.t0==null)return;
+  const k=prog.pts.findIndex((x,i)=>x.b===0&&i>prog.done);if(k<0)return;
+  const from=prog.t0+stageSum(prog.pts.slice(0,k));if(t<from)return;
+  prog.done=k;
+  const rest=prog.pts.slice(k+1),end=from+prog.pts[k].s,far=long;
+  live.rest=true;live.hand=false;live.goal=rest[0].r?LIVE_MIN:rest[0].b;
+  join(t,next=>({wait:Math.max(0,Math.min(10,end-next)),time:far?60:Math.max(10,Math.min(60,prog.t0+stageSum(prog.pts)-Math.max(end,next))),max:Math.max(6,...rest.map(x=>x.b))}));
+}
+async function join(t,plans){
   const l=live,my=run,p=plan[2],at=Date.now(),sleep=ms=>new Promise(r=>setTimeout(r,ms));
-  long=false;if(!l?.main||!l.max||!p)return;
-  joining=1;
+  if(!plans)long=false;if(!l?.main||!l.max||!p)return;
+  joining=1;drawLive();
   const go=()=>my===run&&writer&&!alarm&&joining===1;
   const step=async(cmd,data)=>{while(waiting&&go())await sleep(20);return go()&&await send(cmd,data,1500)===true&&go()};
   let ok=false;
@@ -497,14 +518,15 @@ async function join(t){
     ok=await step(CMD.RUN,[2,0,0])&&await step(CMD.RUN,[2,0,0]);
     if(ok){
       const next=t+Math.ceil((Date.now()-at)/1000);
-      ok=await step(CMD.SET,[2,0,0,l.max,Math.max(10,LONG_MAX-next),p[5]]);
-      if(ok){base=next;ok=await step(CMD.RUN,[2,0,1])}
+      const q=plans?plans(next):{wait:0,time:Math.max(10,LONG_MAX-next),max:l.max};
+      ok=await step(CMD.SET,[2,q.wait,0,q.max,q.time,p[5]]);
+      if(ok){base=next;l.max=l.sent=q.max;if(prog)prog.max=q.max;ok=await step(CMD.RUN,[2,0,1])}
     }
   }catch(e){log("ERRO","continuar: "+e.message);ok=false}
   if(my!==run||!joining)return;
-  if(!ok){joining=0;log("INFO","não continuou além dos 60 s");return}
-  joining=2;l.sent=l.max;l.at=Date.now();log("INFO",`continuação aceita em ${Date.now()-at} ms`);
-  setTimeout(()=>{if(my===run)joining=0},2500);
+  if(!ok){joining=0;l.rest=false;if(cur)cur.stuck=true;log("INFO","a extração não continuou");return}
+  joining=2;l.at=Date.now();log("INFO",`continuação aceita em ${Date.now()-at} ms`);
+  setTimeout(()=>{if(my===run)joining=0},2500);if(plans)return;
   // A nova etapa começa na pressão máxima da extração. Volta logo à pressão do momento.
   await sleep(300);if(live===l&&my===run&&active&&l.goal!==l.sent)sendLive();
 }
@@ -564,18 +586,18 @@ $("start").onclick=async()=>{
   const m=machineMode(),free=freeMode()?steps.map(x=>({...x})):null,my=++run,heat=$("heat").checked?1:0;
   starting=true;$("ready").checked=false;done=null;editing=false;layout();updateTest();
   prog=null;base=0;over=false;joining=0;const far=longMode();long=false;
-  const name=recipe()?.name||(free?"Perfil livre":""),bar=free?Math.max(6,...free.map(x=>x.b)):num("bar"),time=far?60:free?stageSum(free):num("time");
+  const name=recipe()?.name||(free?"Perfil livre":""),cutAt=free?free.findIndex(x=>x.b===0):-1,bar=free?Math.max(6,...(cutAt<0?free:free.slice(0,cutAt)).map(x=>x.b)):num("bar"),time=far?60:free?stageSum(free):num("time");
   let msg="";
   try{
     if(free){plan[2]=null;if(await send(CMD.SELECT,[2])===true)for(let i=0;i<20&&!plan[2]&&my===run;i++)await new Promise(r=>setTimeout(r,100))}
     if(my!==run)throw Error("início cancelado");
-    if(far){longAt=Date.now();store("h3.undo2",[2,num("pre"),num("water"),bar,Math.max(10,Math.min(60,free?stageSum(free):num("time"))),num("temp")])}
+    if(far||cutAt>0){longAt=Date.now();store("h3.undo2",[2,num("pre"),num("water"),bar,Math.max(10,Math.min(60,free?stageSum(free):num("time"))),num("temp")])}
     else if(m===2)localStorage.removeItem("h3.undo2");
     const set=m===3?await send(CMD.SET_STAGES,[num("pre"),num("temp"),...[1,2,3].flatMap(i=>[num("t"+i),num("p"+i)])]):await send(CMD.SET,[m,num("pre"),num("water"),bar,time,num("temp")]);
     if(set===true)plan[m]=m===3?[num("pre"),num("temp"),...[1,2,3].flatMap(i=>[num("t"+i),num("p"+i)])]:[m,num("pre"),num("water"),bar,time,num("temp")];
     if(set!==true)msg="A máquina não aceitou os ajustes. Nada foi iniciado.";
     else if(my===run&&!alarm){
-      const ok=await send(CMD.RUN,[m,heat,1]);if(ok===true&&my===run){if(free)prog={pts:free,max:bar,t0:null,at:Date.now()};if(far){long=true;longAt=Date.now();$("long").checked=false}phase=1;setActive(true);startedWith=name}
+      const ok=await send(CMD.RUN,[m,heat,1]);if(ok===true&&my===run){if(free)prog={pts:free,max:bar,done:-1,t0:null,at:Date.now()};if(far){long=true;longAt=Date.now();$("long").checked=false}phase=1;setActive(true);startedWith=name}
       if(my===run)msg=ok===true?"Pedido de início aceito.":"A máquina não confirmou o início. Confira nela e use Parar se precisar.";
     }
   }catch(e){log("ERRO",e.message);msg="Falha ao enviar: "+e.message}
@@ -624,19 +646,25 @@ if(!read("h3.seedMC",false)){
 }
 function freeze(temp,water,pre,list){const v={temp,water,pre,n:list.length};list.forEach(([b,s,r],i)=>{v["b"+i]=b;v["s"+i]=s;v["r"+i]=r});return v}
 const thaw=v=>Array.from({length:v.n},(_,i)=>({b:v["b"+i],s:v["s"+i],r:v["r"+i]}));
-const recipe=()=>recipes.find(x=>x.id===$("recipe").value);
+// As receitas do Personalizado aparecem também no Perfil livre, sempre iguais às originais.
+// A pré-infusão delas vira uma etapa de 0 bar, a pausa.
+const asFree=x=>({id:"c:"+x.id,name:x.name,mode:6,from:true,...(x.g?{g:x.g}:{}),v:freeze(x.v.temp,0,0,[[x.v.p1,x.v.t1,0],...(x.v.pre?[[0,x.v.pre,0]]:[]),[x.v.p2,x.v.t2,0],[x.v.p3,x.v.t3,0]])});
+const allRecipes=()=>[...recipes,...recipes.filter(x=>x.mode===3).map(asFree)];
+const recipe=()=>allRecipes().find(x=>x.id===$("recipe").value);
 const current=()=>({mode:Number($("mode").value),v:freeMode()?freeze(num("temp"),num("water"),num("pre"),steps.map(x=>[x.b,x.s,x.r])):Object.fromEntries(fields().map(id=>[id,num(id)])),...(!cleanMode()&&$("byWeight").checked?{g:num("grams")}:{})});
 const same=(a,b)=>a.mode===b.mode&&(a.g||0)===(b.g||0)&&Object.keys(b.v).every(k=>a.v[k]===b.v[k]);
 // Cada receita pertence a um modo e só aparece nele.
+const opt=x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.name;return o};
 function listRecipes(id=""){
   const m=Number($("mode").value);
-  $("recipe").replaceChildren(...[{id:"",name:m===6?"Perfil da tela":"Ajustes da máquina"},...recipes.filter(x=>x.mode===m)].map(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.name;return o}));
+  $("recipe").replaceChildren(...[{id:"",name:m===6?"Perfil da tela":"Ajustes da máquina"},...recipes.filter(x=>x.mode===m)].map(opt));
+  if(m===6){const from=allRecipes().filter(x=>x.from);if(from.length){const g=document.createElement("optgroup");g.label="Do Personalizado";g.append(...from.map(opt));$("recipe").append(g)}}
   $("recipe").value=id;
 }
 function recipeState(note){
   const x=recipe(),changed=x&&!same(x,current());
-  $("recipeInfo").textContent=note||(x?changed?`A tela está diferente da receita ${x.name}.`:`Receita ${x.name}, sem alterações.`:"Dê um nome para guardar os valores da tela.");
-  $("rsave").disabled=$("rdel").disabled=!x;$("editBtn").textContent=editing?"Fechar":freeMode()?"Editar perfil":x?"Editar receita":"Salvar receita";
+  $("recipeInfo").textContent=note||(x?changed?`A tela está diferente da receita ${x.name}.`:x.from?`${x.name} vem do Personalizado. Para mudar, use Criar nova: a original não muda.`:`Receita ${x.name}, sem alterações.`:"Dê um nome para guardar os valores da tela.");
+  $("rsave").disabled=$("rdel").disabled=!x||!!x.from;$("editBtn").textContent=editing?"Fechar":freeMode()?"Editar perfil":x?"Editar receita":"Salvar receita";
 }
 // Escolher uma receita só preenche a tela. Nada é enviado à máquina antes de Iniciar.
 function pick(fillIn=true){
@@ -647,7 +675,7 @@ function pick(fillIn=true){
 }
 $("recipe").onchange=()=>{pick();if(!recipe())load(Number($("mode").value))};
 function keep(isNew){
-  const name=$("rname").value.trim(),x=recipe();
+  const name=$("rname").value.trim(),x=recipe();if(!isNew&&x?.from)return;
   if(!name)return recipeState("Escreva um nome para a receita.");
   if($("start").disabled&&!valid())return recipeState("Corrija os valores antes de salvar.");
   if(recipes.some(y=>y.mode===current().mode&&y.name.toLowerCase()===name.toLowerCase()&&(isNew||y!==x)))return recipeState("Já existe uma receita com esse nome neste modo.");
@@ -658,7 +686,7 @@ function keep(isNew){
 $("rsave").onclick=()=>recipe()&&keep(false);
 $("rnew").onclick=()=>keep(true);
 function twice(id,fn,again="Toque de novo para apagar"){const b=$(id),t=b.textContent;let at=0;b.onclick=()=>{if(Date.now()-at>4000){at=Date.now();b.textContent=again;setTimeout(()=>b.textContent=t,4000);return}at=0;b.textContent=t;fn()}}
-twice("rdel",()=>{const x=recipe();if(!x)return;recipes=recipes.filter(y=>y!==x);store("h3.recipes",recipes);listRecipes();pick();recipeState(`Receita ${x.name} apagada.`)},"Apagar mesmo?");
+twice("rdel",()=>{const x=recipe();if(!x||x.from)return;recipes=recipes.filter(y=>y!==x);store("h3.recipes",recipes);listRecipes();pick();recipeState(`Receita ${x.name} apagada.`)},"Apagar mesmo?");
 
 // Extrações: cada ponto é [segundos, pressão real, pressão ajustada, temperatura].
 let shots=read("h3.shots",[]),cur=null,view=null,done=null,startedWith="",hover=-1,tab="cafe",editing=false;
@@ -685,6 +713,7 @@ function layout(){
   $("histList").hidden=!!view;$("histOne").hidden=!view;
   if(freeMode())updateTest();recipeState();draw();
 }
+function pauseStages(x,end){let t=x.t0||0;return x.pts.map((q,i)=>[q.b?`${i+1}`:"Pausa",t,t+=q.s]).filter(q=>q[1]<end).map(q=>[q[0],q[1],Math.min(q[2],end)])}
 function stagesOf(m,p,pts){
   if(m>=3&&p?.length>=8){let t=0;return[["Etapa 1",p[2]],["Pré-infusão",p[0]],["Etapa 2",p[4]],["Etapa 3",p[6]]].map(([n,len])=>[n,t,t+=len]).filter(x=>x[2]>x[1])}
   // Nos modos simples, a pressão ajustada cai a zero durante a espera.
@@ -720,8 +749,10 @@ function sample(d){
     startedWith="";done=null;hover=-1;halted=false;byWeight=false;
     if($("byWeight").checked&&!cleanMode())cur.g=num("grams");
     if(long)cur.long=true;
+    if(prog?.pts.some(x=>x.b===0))cur.pts=prog.pts;
     if(weighing())tare();
   }
+  if(cur.pts&&cur.t0==null&&prog?.t0!=null)cur.t0=prog.t0;
   const pt=[t,d[3]/10,aim(d),d[5],...(weighing()&&sc.zero?[Math.round(sc.g*10)/10]:[])];
   if(cur.s.length&&cur.s[cur.s.length-1][0]===t)cur.s[cur.s.length-1]=pt;else cur.s.push(pt);
   if(tab==="cafe")draw();
@@ -784,7 +815,7 @@ function preview(){
     if(num("pre")+stageSum(steps)>60)return null;
     const pts=[],st=[];let t=0;
     for(const[n,len,b]of[["Molhar",Math.ceil(v.water*.3),3],["Espera",v.pre,0]])if(len){pts.push([t,b]);st.push([n,t,t+=len])}
-    const t0=t;steps.forEach((x,i)=>st.push([`${i+1}`,t,t+=x.s]));
+    const t0=t;steps.forEach((x,i)=>st.push([x.b?`${i+1}`:"Pausa",t,t+=x.s]));
     for(let u=0;u<t-t0;u++)pts.push([t0+u,targetAt(steps,u)]);
     pts.push([t,pts[pts.length-1][1]]);
     return{pts,stages:st,tMax:t};
@@ -814,8 +845,8 @@ function draw(){
   $("charts").hidden=false;$("legP").hidden=false;$("legT").hidden=$("plotT").hidden=!showT;$("legW").hidden=$("plotW").hidden=!(two&&kg);
   const s=x.s,end=s[s.length-1],at=s[hover]||null,now=at||end;
   const planned=x.plan?(x.mode>=3?x.plan[0]+x.plan[2]+x.plan[4]+x.plan[6]:x.plan[1]+x.plan[4]):0;
-  const tMax=Math.max(10,end[0],live?planned:0),stages=stagesOf(x.mode,x.plan,s);
-  $(hist?"histTitle":"shotTitle").textContent=live?`Ao vivo: ${shotName(x)}${x.g?weighing()?`, para em ${gr(x.g)} g`:". Balança desconectada: vai parar só no tempo":""}`:`${shotName(x)}, ${when(x.at)}, ${end[0]} s${x.w!=null?`, ${gr(x.w)} g${x.g?` (alvo ${gr(x.g)})`:""}`:""}${x.cut?", conexão perdida antes do fim":x.byWeight?`, parou no peso`:x.halted?", parada pelo app":end[0]<planned-2&&!x.long?`, terminou antes dos ${planned} s previstos`:""}${x.lost?". O navegador não deixou guardar":""}`;
+  const tMax=Math.max(10,end[0],live?planned:0),stages=x.pts?pauseStages(x,end[0]):stagesOf(x.mode,x.plan,s);
+  $(hist?"histTitle":"shotTitle").textContent=live?`Ao vivo: ${shotName(x)}${x.g?weighing()?`, para em ${gr(x.g)} g`:". Balança desconectada: vai parar só no tempo":""}`:`${shotName(x)}, ${when(x.at)}, ${end[0]} s${x.w!=null?`, ${gr(x.w)} g${x.g?` (alvo ${gr(x.g)})`:""}`:""}${x.cut?", conexão perdida antes do fim":x.stuck?". Parou na emenda: a máquina não confirmou a continuação":x.byWeight?`, parou no peso`:x.halted?", parada pelo app":end[0]<planned-2&&!x.long?`, terminou antes dos ${planned} s previstos`:""}${x.lost?". O navegador não deixou guardar":""}`;
   const max=Math.max(...s.map(p=>p[1])),hi=Math.max(12,Math.ceil(max/2)*2),temps=[...s.map(p=>p[3]),x.tt];
   legend("legP",[["Pressão real",dec(now[1])+" bar","var(--press)"],["Ajustada",now[2]+" bar","var(--press)",true]]);
   plot("plotP",{h:hP,lo:0,hi,ticks:Array.from({length:hi/2+1},(_,i)=>i*2).filter(v=>hP>=150||v%4===0),tMax,stages,names:true,live,at,
@@ -1017,7 +1048,7 @@ $("save").onclick=async()=>{
 show("status",[["Bateria","–"],["Temperatura","–"],["Modo","–"]]);
 drawStages([{b:9,s:10,r:0},{b:6,s:22,r:1}]);
 listRecipes();listShots();layout();updateTest();
-log("INFO","versão 0.14: "+navigator.userAgent);
+log("INFO","versão 0.15: "+navigator.userAgent);
 </script>
 </body>
 </html>
