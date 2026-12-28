@@ -87,7 +87,7 @@ pre{background:var(--log);border:1px solid var(--line);border-radius:8px;padding
 </head>
 <body>
 <header>
-<div><h1>Bincoo H3 <small>v0.12</small></h1><p id="state" role="status">Desconectada</p></div>
+<div><h1>Bincoo H3 <small>v0.13</small></h1><p id="state" role="status">Desconectada</p></div>
 <span id="batt" hidden></span>
 <button id="scaleBtn" hidden>Balança</button>
 <button class="main" id="connect">Conectar</button>
@@ -572,6 +572,15 @@ if(!read("h3.seed6",false)){
   recipes=[...recipes,{id:"queda",name:"Queda suave",mode:6,v:freeze(91,10,5,[[9,10,0],[6,22,1]])},{id:"subida",name:"Sobe e desce",mode:6,v:freeze(91,10,4,[[4,5,0],[9,6,1],[9,8,0],[5,16,1]])}];
   if(store("h3.recipes",recipes))store("h3.seed6",true);
 }
+// Receita do vídeo do canal Morning Coffee. Entra uma vez só, sem mexer nas que já existem.
+if(!read("h3.seedMC",false)){
+  const v={temp:94,p1:3,t1:14,pre:4,p2:9,t2:15,p3:4,t3:27},mine=recipes.filter(x=>x.mode===3);
+  if(!mine.some(x=>Object.keys(v).every(k=>x.v?.[k]===v[k]))){
+    let name="Morning Coffee";while(mine.some(x=>x.name.toLowerCase()===name.toLowerCase()))name+=" (vídeo)";
+    recipes=[...recipes,{id:"morning",name,mode:3,v}];
+  }
+  if(store("h3.recipes",recipes))store("h3.seedMC",true);
+}
 function freeze(temp,water,pre,list){const v={temp,water,pre,n:list.length};list.forEach(([b,s,r],i)=>{v["b"+i]=b;v["s"+i]=s;v["r"+i]=r});return v}
 const thaw=v=>Array.from({length:v.n},(_,i)=>({b:v["b"+i],s:v["s"+i],r:v["r"+i]}));
 const recipe=()=>recipes.find(x=>x.id===$("recipe").value);
@@ -966,7 +975,7 @@ $("save").onclick=async()=>{
 show("status",[["Bateria","–"],["Temperatura","–"],["Modo","–"]]);
 drawStages([{b:9,s:10,r:0},{b:6,s:22,r:1}]);
 listRecipes();listShots();layout();updateTest();
-log("INFO","versão 0.12: "+navigator.userAgent);
+log("INFO","versão 0.13: "+navigator.userAgent);
 </script>
 </body>
 </html>
